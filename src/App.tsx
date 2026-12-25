@@ -12,6 +12,8 @@ import Game from './pages/Game';
 import Results from './pages/Results';
 import Leaderboard from './pages/Leaderboard';
 import Profile from './pages/Profile';
+import Activity from './pages/Activity';
+import Achievements from './pages/Achievements';
 
 const NAV=[['/','Home',Home],['/leaderboard','Ranks',Trophy],['/profile','Profile',User]] as const;
 
@@ -19,7 +21,7 @@ const NAV=[['/','Home',Home],['/leaderboard','Ranks',Trophy],['/profile','Profil
 // keep the outgoing page frozen while it animates out. An <Outlet/> stays
 // subscribed to the router and would swap the exiting page to the new route.
 const PAGES:Record<string,ComponentType>={
- '/':HomePage,'/play':Game,'/results':Results,'/leaderboard':Leaderboard,'/profile':Profile,
+ '/':HomePage,'/play':Game,'/results':Results,'/leaderboard':Leaderboard,'/profile':Profile,'/activity':Activity,'/achievements':Achievements,
 };
 
 const NotFound=()=><Navigate to="/" replace/>;
