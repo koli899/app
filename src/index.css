@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@theme{--color-cream:#F5F0E6;--color-lime:#C7F36B;--color-ink:#24251F;--color-coral:#FF795E;--color-lav:#A99BF5;--font-display:"Bricolage Grotesque",system-ui,sans-serif;--font-sans:"DM Sans",system-ui,sans-serif}
+html,body{background:#F5F0E6;color:#24251F;font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}
+@keyframes drift{50%{transform:translate(34px,-26px) rotate(10deg)}}
+.drift{animation:drift 14s ease-in-out infinite}
+button:focus-visible,a:focus-visible{outline:3px solid #24251F;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}

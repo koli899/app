@@ -1,0 +1,38 @@
+import type {ButtonHTMLAttributes,ReactNode} from 'react';
+import {motion} from 'framer-motion';
+import {Volume2,VolumeX,Zap} from 'lucide-react';
+import {useGame} from '../store/gameStore';
+
+const TONES={lime:'bg-lime',ink:'bg-ink text-cream',white:'bg-white',coral:'bg-coral',lav:'bg-lav'};
+const SIZES={sm:'px-5 py-3 text-base',lg:'px-8 py-5 text-xl',xl:'px-12 py-7 text-3xl'};
+type BtnProps=ButtonHTMLAttributes<HTMLButtonElement>&{tone?:keyof typeof TONES;size?:keyof typeof SIZES};
+export const Btn=({tone='lime',size='lg',className='',...p}:BtnProps)=>(
+ <button {...p} className={`cursor-pointer rounded-full border-2 border-ink font-display font-extrabold shadow-[0_6px_0_#24251F] transition hover:-translate-y-0.5 active:translate-y-1 active:shadow-[0_2px_0_#24251F] disabled:opacity-50 ${SIZES[size]} ${TONES[tone]} ${className}`}/>
+);
+export const Card=({className='',children}:{className?:string;children:ReactNode})=>(
+ <section className={`rounded-3xl bg-white p-6 shadow-[0_12px_30px_-16px_rgba(36,37,31,.35)] ${className}`}>{children}</section>
+);
+export const Page=({children}:{children:ReactNode})=>(
+ <motion.main initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-24}} transition={{duration:.28}} className="mx-auto w-full max-w-5xl px-5 pb-32 pt-6">{children}</motion.main>
+);
+export const Logo=()=>(
+ <span className="inline-flex items-center gap-2 font-display text-2xl font-black tracking-tighter">
+  <span className="grid h-10 w-10 -rotate-6 place-items-center rounded-xl border-2 border-ink bg-lime"><Zap size={22} fill="#24251F"/></span>GK BLITZ
+ </span>
+);
+export function MuteBtn(){
+ const {muted,toggleMute}=useGame();
+ return<button onClick={toggleMute} aria-label={muted?'Unmute sound':'Mute sound'} aria-pressed={muted} className="grid h-12 w-12 cursor-pointer place-items-center rounded-full hover:bg-cream">{muted?<VolumeX/>:<Volume2/>}</button>;
+}
+export const Blobs=()=>(
+ <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+  <div className="drift absolute -right-24 -top-24 h-96 w-96 rounded-full bg-lime/70"/>
+  <div className="drift absolute -left-28 top-1/2 h-80 w-80 rounded-full bg-lav/50" style={{animationDelay:'-5s'}}/>
+  <div className="drift absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-coral/30" style={{animationDelay:'-9s'}}/>
+ </div>
+);
+export const Notice=({emoji,title,body,children}:{emoji:string;title:string;body:string;children?:ReactNode})=>(
+ <Card className="mx-auto mt-16 max-w-md text-center"><div className="text-5xl">{emoji}</div>
+  <h2 className="mt-3 font-display text-3xl font-black">{title}</h2><p className="mt-2 text-ink/70">{body}</p>
+  <div className="mt-6 flex flex-wrap justify-center gap-3">{children}</div></Card>
+);
