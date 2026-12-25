@@ -1,5 +1,6 @@
 import {relations,sql} from 'drizzle-orm';
 import {integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
+import {badges} from './badge';
 
 /**
  * Per-user stats buckets:
@@ -61,7 +62,7 @@ export const userStats=pgTable('user_stats',{
 /** Unlocked achievements/badges; a badge can be unlocked only once per user. */
 export const userAchievements=pgTable('user_achievements',{
  userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
- badgeId:varchar('badge_id',{length:32}).notNull(),
+ badgeId:varchar('badge_id',{length:32}).notNull().references(()=>badges.id,{onDelete:'cascade'}),
  unlockedAt:timestamp('unlocked_at',{withTimezone:true}).notNull().defaultNow(),
 },(t)=>[
  // Same achievement cannot be added twice for a user.
@@ -99,6 +100,7 @@ export const userStatsRelations=relations(userStats,({one})=>({
 
 export const userAchievementsRelations=relations(userAchievements,({one})=>({
  user:one(users,{fields:[userAchievements.userId],references:[users.id]}),
+ badge:one(badges,{fields:[userAchievements.badgeId],references:[badges.id]}),
 }));
 
 export const userQuestionStatsRelations=relations(userQuestionStats,({one})=>({

@@ -71,6 +71,13 @@
       "when": 1798194984833,
       "tag": "0009_google_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798198833997,
+      "tag": "0010_badges",
+      "breakpoints": true
     }
   ]
 }

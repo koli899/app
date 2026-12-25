@@ -1,7 +1,8 @@
 import {QUESTIONS_PER_GAME,QUESTION_MS,pointsFor} from '../../utils/scoring';
 import {db,withTransaction} from '../db';
 import type {DbClient} from '../db';
-import type {UserStats} from '../db/schema';
+import type {Badge,UserStats} from '../db/schema';
+import * as badgesModel from '../models/badges.model';
 import * as statsModel from '../models/stats.model';
 import type {StatsPeriod,StatsValues} from '../models/stats.model';
 import * as usersModel from '../models/users.model';
@@ -14,15 +15,18 @@ const ZERO:StatsValues={
  currentMatchScore:0,bestStreak:0,perfectSevens:0,
 };
 
-/** Badge rules; ids match BADGES in src/features/achievements/badges.ts. */
-const BADGE_TESTS:Record<string,(s:StatsValues)=>boolean>={
- first:s=>s.gamesPlayed>=1,
- p7:s=>s.perfectSevens>=1,
- streak:s=>s.bestStreak>=5,
- shot:s=>s.highestScore>=5000,
- reg:s=>s.gamesPlayed>=10,
- sage:s=>s.gamesPlayed>=3&&s.questionsAnswered>0&&s.correctAnswers/s.questionsAnswered>=.8,
-};
+/** True when the player's all-time stats satisfy a badge rule (defined in the badges table). */
+function meetsBadge(badge:Badge,stats:StatsValues):boolean{
+ if(stats.gamesPlayed<badge.minGames)return false;
+ switch(badge.metric){
+  case 'games_played':return stats.gamesPlayed>=badge.threshold;
+  case 'highest_score':return stats.highestScore>=badge.threshold;
+  case 'best_streak':return stats.bestStreak>=badge.threshold;
+  case 'perfect_sevens':return stats.perfectSevens>=badge.threshold;
+  case 'accuracy':return stats.questionsAnswered>0&&(stats.correctAnswers/stats.questionsAnswered)*100>=badge.threshold;
+  default:return false;
+ }
+}
 
 class StatsError extends Error{
  constructor(public status:number,public field:string,message:string){super(message)}
@@ -245,7 +249,8 @@ export const statsController={
     }
     await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[]},tx);
 
-    const earned=Object.keys(BADGE_TESTS).filter(id=>BADGE_TESTS[id](nextAllTime!));
+    const allBadges=await badgesModel.listBadges(tx);
+    const earned=allBadges.filter(badge=>meetsBadge(badge,nextAllTime!)).map(badge=>badge.id);
     const newlyUnlocked=await statsModel.unlockAchievements(auth.user.id,earned,tx);
 
     const built=await buildPayload(tx,auth.user.id,now);
