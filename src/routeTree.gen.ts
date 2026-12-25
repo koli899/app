@@ -16,7 +16,9 @@ import { Route as PlayRouteImport } from './routes/play'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResultsRouteImport } from './routes/results'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiStatsRouteImport } from './routes/api/stats'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiStatsSplatRouteImport } from './routes/api/stats/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,10 +55,20 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStatsRoute = ApiStatsRouteImport.update({
+  id: '/api/stats',
+  path: '/api/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStatsSplatRoute = ApiStatsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ApiStatsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -67,7 +79,9 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stats/$': typeof ApiStatsSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,7 +91,9 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stats/$': typeof ApiStatsSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,7 +104,9 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stats/$': typeof ApiStatsSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,7 +118,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/results'
     | '/api/health'
+    | '/api/stats'
     | '/api/auth/$'
+    | '/api/stats/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,7 +130,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/results'
     | '/api/health'
+    | '/api/stats'
     | '/api/auth/$'
+    | '/api/stats/$'
   id:
     | '__root__'
     | '/'
@@ -120,7 +142,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/results'
     | '/api/health'
+    | '/api/stats'
     | '/api/auth/$'
+    | '/api/stats/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,6 +155,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   ResultsRoute: typeof ResultsRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiStatsRoute: typeof ApiStatsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -185,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stats': {
+      id: '/api/stats'
+      path: '/api/stats'
+      fullPath: '/api/stats'
+      preLoaderRoute: typeof ApiStatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -192,8 +224,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stats/$': {
+      id: '/api/stats/$'
+      path: '/$'
+      fullPath: '/api/stats/$'
+      preLoaderRoute: typeof ApiStatsSplatRouteImport
+      parentRoute: typeof ApiStatsRoute
+    }
   }
 }
+
+interface ApiStatsRouteChildren {
+  ApiStatsSplatRoute: typeof ApiStatsSplatRoute
+}
+
+const ApiStatsRouteChildren: ApiStatsRouteChildren = {
+  ApiStatsSplatRoute: ApiStatsSplatRoute,
+}
+
+const ApiStatsRouteWithChildren = ApiStatsRoute._addFileChildren(
+  ApiStatsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -203,6 +254,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   ResultsRoute: ResultsRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiStatsRoute: ApiStatsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
