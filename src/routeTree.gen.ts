@@ -19,6 +19,7 @@ import { Route as ApiAchievementsRouteImport } from './routes/api/achievements'
 import { Route as ApiBadgesRouteImport } from './routes/api/badges'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiLeaderboardRouteImport } from './routes/api/leaderboard'
+import { Route as ApiQuestionsRouteImport } from './routes/api/questions'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
 import { Route as ApiAchievementsSplatRouteImport } from './routes/api/achievements/$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -75,6 +76,11 @@ const ApiLeaderboardRoute = ApiLeaderboardRouteImport.update({
   path: '/api/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiQuestionsRoute = ApiQuestionsRouteImport.update({
+  id: '/api/questions',
+  path: '/api/questions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStatsRoute = ApiStatsRouteImport.update({
   id: '/api/stats',
   path: '/api/stats',
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/leaderboard': typeof ApiLeaderboardRoute
+  '/api/questions': typeof ApiQuestionsRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/leaderboard': typeof ApiLeaderboardRoute
+  '/api/questions': typeof ApiQuestionsRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/leaderboard': typeof ApiLeaderboardRoute
+  '/api/questions': typeof ApiQuestionsRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/api/badges'
     | '/api/health'
     | '/api/leaderboard'
+    | '/api/questions'
     | '/api/stats'
     | '/api/achievements/$'
     | '/api/auth/$'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/api/badges'
     | '/api/health'
     | '/api/leaderboard'
+    | '/api/questions'
     | '/api/stats'
     | '/api/achievements/$'
     | '/api/auth/$'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/api/badges'
     | '/api/health'
     | '/api/leaderboard'
+    | '/api/questions'
     | '/api/stats'
     | '/api/achievements/$'
     | '/api/auth/$'
@@ -218,6 +230,7 @@ export interface RootRouteChildren {
   ApiBadgesRoute: typeof ApiBadgesRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiLeaderboardRoute: typeof ApiLeaderboardRoute
+  ApiQuestionsRoute: typeof ApiQuestionsRoute
   ApiStatsRoute: typeof ApiStatsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/api/leaderboard'
       fullPath: '/api/leaderboard'
       preLoaderRoute: typeof ApiLeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/questions': {
+      id: '/api/questions'
+      path: '/api/questions'
+      fullPath: '/api/questions'
+      preLoaderRoute: typeof ApiQuestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/stats': {
@@ -379,6 +399,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBadgesRoute: ApiBadgesRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiLeaderboardRoute: ApiLeaderboardRoute,
+  ApiQuestionsRoute: ApiQuestionsRoute,
   ApiStatsRoute: ApiStatsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
