@@ -39,7 +39,7 @@ export default function App(){
  const needsSetup=!!user&&!user.username;
  return(
   <MotionConfig reducedMotion="user">
-   <Blobs/>
+   {path!=='/play'&&<Blobs/>}
    {mounted&&(loading?null:!user?<AuthGate/>:(<>
     <AnimatePresence mode="wait">
      <Page key={path}/>

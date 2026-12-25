@@ -7,6 +7,7 @@ import {useQuestionTimer} from '../features/game/useQuestionTimer';
 import {QUESTION_MS} from '../utils/scoring';
 import {sfx} from '../utils/sound';
 import {Btn,MuteBtn,Notice,Page} from '../components/ui';
+import Arena from '../components/Arena';
 import QuestionImage from '../components/QuestionImage';
 
 const C=2*Math.PI*54;
@@ -27,12 +28,13 @@ export default function Game(){
  };
 
  if(status==='done')return present?<Navigate to="/results" replace/>:null;
- if(status==='error')return<Page><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Back home</Btn></Notice></Page>;
- if(!q)return<Page><p className="py-32 text-center font-display text-3xl font-black">Shuffling questions…</p></Page>;
+ if(status==='error')return<Page><Arena/><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Back home</Btn></Notice></Page>;
+ if(!q)return<Page><Arena/><p className="py-32 text-center font-display text-3xl font-black">Shuffling questions…</p></Page>;
 
  const left=Math.max(0,(QUESTION_MS-elapsed)/1000),hot=left<2&&!a;
  return(
   <Page>
+   <Arena hot={hot}/>
    <div className="flex items-center justify-between gap-3">
     <Link to="/" aria-label="Quit game" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow"><X/></Link>
     <p className="font-display text-2xl font-black tabular-nums">{String(index+1).padStart(2,'0')} <span className="text-ink/40">/ {String(questions.length).padStart(2,'0')}</span></p>
