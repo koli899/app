@@ -1,0 +1,2 @@
+CREATE INDEX "user_stats_period_score_idx" ON "user_stats" USING btree ("period","score");--> statement-breakpoint
+CREATE VIEW "public"."leaderboard" AS (select "users"."id", "users"."username", "users"."avatar", "user_stats"."period", "user_stats"."score", "user_stats"."highest_score", "user_stats"."games_played", "user_stats"."correct_answers", "user_stats"."questions_answered", "user_stats"."best_streak", "user_stats"."perfect_sevens", "user_stats"."updated_at" from "user_stats" inner join "users" on "user_stats"."user_id" = "users"."id");

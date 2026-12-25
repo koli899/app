@@ -4,11 +4,10 @@ import type {DbClient} from '../db';
 import type {Badge,UserStats} from '../db/schema';
 import * as badgesModel from '../models/badges.model';
 import * as statsModel from '../models/stats.model';
-import type {StatsPeriod,StatsValues} from '../models/stats.model';
+import type {StatsValues} from '../models/stats.model';
 import * as usersModel from '../models/users.model';
+import {PERIODS,periodStart,type StatsPeriod} from '../utils/period';
 import {getSessionUserId} from '../utils/session';
-
-const PERIODS:StatsPeriod[]=['daily','weekly','all_time'];
 
 const ZERO:StatsValues={
  score:0,highestScore:0,gamesPlayed:0,correctAnswers:0,questionsAnswered:0,
@@ -34,18 +33,6 @@ class StatsError extends Error{
 
 function jsonError(status:number,field:string,message:string){
  return Response.json({field,message},{status,headers:{'Cache-Control':'no-store'}});
-}
-
-/** Start of the current day (daily) or week (weekly, Monday 00:00) in server local time. */
-function periodStart(period:StatsPeriod,now:Date):Date|null{
- if(period==='all_time')return null;
- const d=new Date(now);
- d.setHours(0,0,0,0);
- if(period==='weekly'){
-  const daysSinceMonday=(d.getDay()+6)%7;
-  d.setDate(d.getDate()-daysSinceMonday);
- }
- return d;
 }
 
 /** Returns the row when it belongs to the current period, otherwise null (stale = reset). */
