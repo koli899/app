@@ -1,6 +1,7 @@
 import type {Question} from '../db/schema';
 import * as questionsModel from '../models/questions.model';
 import type {Difficulty} from '../models/questions.model';
+import * as progressModel from '../models/question-progress.model';
 import * as usersModel from '../models/users.model';
 import {getSessionUserId} from '../utils/session';
 
@@ -69,6 +70,21 @@ function truthy(value:string|null){
 }
 
 /**
+ * Builds a fresh round. Questions the player has already solved are skipped;
+ * when fewer than `count` unsolved questions remain, the rest are topped up
+ * with repeats, so a player who has solved the whole bank still gets a full
+ * round instead of an empty one.
+ */
+async function sampleRound(filter:questionsModel.QuestionFilter,count:number,solvedIds:number[]):Promise<Question[]>{
+ if(!solvedIds.length)return questionsModel.listRandomQuestions(filter,count);
+ const unsolved=await questionsModel.countQuestions(filter,solvedIds);
+ if(unsolved>=count)return questionsModel.listRandomQuestions(filter,count,solvedIds);
+ const fresh=await questionsModel.listRandomQuestions(filter,unsolved,solvedIds);
+ const topUp=await questionsModel.listRandomQuestions(filter,count-unsolved);
+ return shuffle([...fresh,...topUp]);
+}
+
+/**
  * Questions controller.
  * GET /api/questions — the question bank, optionally filtered and/or sampled.
  * Query: category, difficulty (easy|medium|hard), count (1..50, random sample),
@@ -105,9 +121,14 @@ export const questionsController={
 
   try{
    const total=await questionsModel.countQuestions(filter);
-   const rows=count!==null
-    ?await questionsModel.listRandomQuestions(filter,count)
-    :await questionsModel.listQuestions(filter);
+   let rows:Question[];
+   if(count===null){
+    rows=await questionsModel.listQuestions(filter);
+   }else{
+    // A fresh round: skip questions this player has already solved.
+    const solvedIds=await progressModel.listSolvedQuestionIds(userId);
+    rows=await sampleRound(filter,count,solvedIds);
+   }
    return jsonData({total,count:rows.length,items:rows.map(row=>publicQuestion(row,withImages))});
   }catch(err){
    console.error('[questions] could not load questions:',err instanceof Error?err.message:err);

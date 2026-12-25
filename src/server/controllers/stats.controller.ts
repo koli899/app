@@ -3,6 +3,7 @@ import {db,withTransaction} from '../db';
 import type {DbClient} from '../db';
 import type {Badge,UserStats} from '../db/schema';
 import * as badgesModel from '../models/badges.model';
+import * as questionProgressModel from '../models/question-progress.model';
 import * as statsModel from '../models/stats.model';
 import type {StatsValues} from '../models/stats.model';
 import * as usersModel from '../models/users.model';
@@ -161,10 +162,11 @@ export const statsController={
   const questionId=parseQuestionId(body.questionId);
   if(questionId===null)return jsonError(400,'questionId','Send a valid question number.');
   if(typeof body.correct!=='boolean')return jsonError(400,'correct','Send whether the answer was correct.');
+  const correct=body.correct;
   if(typeof body.ms!=='number'||!Number.isFinite(body.ms)||body.ms<0||body.ms>QUESTION_MS){
    return jsonError(400,'ms',`Send a response time between 0 and ${QUESTION_MS} ms.`);
   }
-  const points=pointsFor(body.ms,body.correct);
+  const points=pointsFor(body.ms,correct);
 
   try{
    const result=await withTransaction(async tx=>{
@@ -176,9 +178,12 @@ export const statsController={
     }
     await statsModel.ensureStatsRow(auth.user.id,'all_time',tx);
     const attempted=[...current.questionsAttempted,questionId];
-    const correctAnswers=body.correct?[...current.correctAnswers,questionId]:current.correctAnswers;
+    const correctAnswers=correct?[...current.correctAnswers,questionId]:current.correctAnswers;
     const score=await statsModel.addCurrentMatchScore(auth.user.id,points,tx);
     await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:attempted,correctAnswers},tx);
+    // Lifetime memory: a correct answer here marks the question as solved, so
+    // it will not be served again until the player has solved everything.
+    await questionProgressModel.recordQuestionAnswer(auth.user.id,questionId,correct,tx);
     return{points,currentMatch:{score,questionsAttempted:attempted,correctAnswers}};
    });
    return Response.json({ok:true,...result},{headers:{'Cache-Control':'no-store'}});
