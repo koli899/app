@@ -29,6 +29,34 @@
       "when": 1798189450230,
       "tag": "0003_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798190455030,
+      "tag": "0004_drop_old_question_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798190466828,
+      "tag": "0005_question_answers_format",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798190556029,
+      "tag": "0006_drop_question_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798190576054,
+      "tag": "0007_question_json_shape",
+      "breakpoints": true
     }
   ]
 }
