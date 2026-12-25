@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
-import {Navigate} from 'react-router-dom';
-import {motion} from 'framer-motion';
+import {Navigate} from '@tanstack/react-router';
+import {motion,useIsPresent} from 'framer-motion';
 import {Download,Link2,MessageCircle,Share2} from 'lucide-react';
 import {useGame} from '../store/gameStore';
 import {usePlay} from '../hooks/usePlay';
@@ -14,10 +14,13 @@ export default function Results(){
  const play=usePlay();
  const {status,answers,score,prevBest}=useGame();
  const [open,setOpen]=useState(false),[msg,setMsg]=useState('');
+ const present=useIsPresent();
  const url=useMemo(()=>challengeUrl(score),[score]);
  const correct=answers.filter(a=>a.correct).length,perfect=correct===QUESTIONS_PER_GAME;
  useEffect(()=>{if(status==='done')perfect?sfx.win():sfx.right()},[]);
- if(status!=='done')return<Navigate to="/" replace/>;
+ // While the page animates out after "Play again", skip the redirect: start() resets
+ // the game and the outgoing page must not send the player back home.
+ if(status!=='done')return present?<Navigate to="/" replace/>:null;
 
  const avg=answers.reduce((t,a)=>t+a.ms,0)/answers.length/1000,diff=score-prevBest,text=shareText(score),rank=rankFor(score);
  const flash=(m:string)=>{setMsg(m);setTimeout(()=>setMsg(''),2200)};

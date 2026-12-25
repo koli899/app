@@ -1,4 +1,4 @@
-import {Link} from 'react-router-dom';
+import {Link} from '@tanstack/react-router';
 import {motion} from 'framer-motion';
 import {Play} from 'lucide-react';
 import {Btn,Card,Logo,Page} from '../components/ui';

@@ -1,5 +1,7 @@
+import {useEffect,useState} from 'react';
+import type {ComponentType} from 'react';
 import {AnimatePresence,MotionConfig} from 'framer-motion';
-import {Navigate,NavLink,Route,Routes,useLocation} from 'react-router-dom';
+import {Link,Navigate,useRouterState} from '@tanstack/react-router';
 import {Home,Trophy,User} from 'lucide-react';
 import {Blobs,MuteBtn} from './components/ui';
 import AuthGate from './components/AuthGate';
@@ -12,30 +14,41 @@ import Profile from './pages/Profile';
 
 const NAV=[['/','Home',Home],['/leaderboard','Ranks',Trophy],['/profile','Profile',User]] as const;
 
+// Pages are rendered from this map instead of <Outlet/> so AnimatePresence can
+// keep the outgoing page frozen while it animates out. An <Outlet/> stays
+// subscribed to the router and would swap the exiting page to the new route.
+const PAGES:Record<string,ComponentType>={
+ '/':HomePage,'/play':Game,'/results':Results,'/leaderboard':Leaderboard,'/profile':Profile,
+};
+
+const NotFound=()=><Navigate to="/" replace/>;
+
 export default function App(){
- const loc=useLocation();
+ const pathname=useRouterState({select:s=>s.location.pathname});
  const user=useAuth(s=>s.user);
+ // Session and stats live in localStorage, so user-only UI renders after hydration.
+ const [mounted,setMounted]=useState(false);
+ useEffect(()=>{setMounted(true)},[]);
+ const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname;
+ const Page=PAGES[path]??NotFound;
  return(
   <MotionConfig reducedMotion="user">
    <Blobs/>
-   {!user?<AuthGate/>:(<>
+   {mounted&&(!user?<AuthGate/>:(<>
     <AnimatePresence mode="wait">
-     <Routes location={loc} key={loc.pathname}>
-      <Route path="/" element={<HomePage/>}/><Route path="/play" element={<Game/>}/><Route path="/results" element={<Results/>}/>
-      <Route path="/leaderboard" element={<Leaderboard/>}/><Route path="/profile" element={<Profile/>}/><Route path="*" element={<Navigate to="/" replace/>}/>
-     </Routes>
+     <Page key={path}/>
     </AnimatePresence>
-    {loc.pathname!=='/play'&&(
+    {path!=='/play'&&(
      <nav aria-label="Main" className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-ink bg-white p-1.5 shadow-lg">
       {NAV.map(([to,label,Icon])=>(
-       <NavLink key={to} to={to} end className={({isActive})=>`flex items-center gap-2 rounded-full px-4 py-3 font-bold transition ${isActive?'bg-ink text-cream':'hover:bg-cream'}`}>
+       <Link key={to} to={to} activeOptions={{exact:true}} className="flex items-center gap-2 rounded-full px-4 py-3 font-bold transition" activeProps={{className:'bg-ink text-cream'}} inactiveProps={{className:'hover:bg-cream'}}>
         <Icon size={20}/><span className="hidden sm:inline">{label}</span>
-       </NavLink>
+       </Link>
       ))}
       <MuteBtn/>
      </nav>
     )}
-   </>)}
+   </>))}
   </MotionConfig>
  );
 }

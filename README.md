@@ -1,0 +1,78 @@
+# GK BLITZ
+
+Quiz game built with TanStack Start (React + TanStack Router + server), PostgreSQL and Drizzle ORM.
+
+## Stack
+
+- **Frontend:** React 19, TanStack Start / TanStack Router, Framer Motion, Tailwind CSS v4
+- **Server:** TanStack Start server routes (`src/routes/api/*`)
+- **Database:** PostgreSQL (database name: `app`) via Drizzle ORM + `pg`
+
+## Database (local PostgreSQL 17)
+
+PostgreSQL binaries and data live in `C:\Users\Tushar\AppData\Local\pgsql` (outside this repo).
+It is not installed as a Windows service, so start it after a reboot:
+
+```bat
+C:\Users\Tushar\AppData\Local\pgsql\start-pg.cmd
+C:\Users\Tushar\AppData\Local\pgsql\stop-pg.cmd
+```
+
+- Host: `localhost` · Port: `5432` · User: `postgres` · Password: `postgres`
+- Database: `app` (currently empty — no tables yet)
+
+Connection string is in `.env` (git-ignored):
+
+```
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/app
+```
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with SSR + API routes at http://localhost:3000 |
+| `npm run build` | Production build (`dist/client`, `dist/server`) |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | TypeScript check |
+| `npm run db:generate` | Generate SQL migrations from `src/server/db/schema` |
+| `npm run db:migrate` | Apply generated migrations |
+| `npm run db:push` | Push schema straight to the database (dev) |
+| `npm run db:studio` | Open Drizzle Studio |
+
+## Project structure (MVC)
+
+```
+src/
+├── routes/                    # TanStack file routes (pages + API entry points)
+│   ├── __root.tsx             # HTML document, head, root shell
+│   ├── index.tsx              # /
+│   ├── play.tsx               # /play
+│   ├── results.tsx            # /results
+│   ├── leaderboard.tsx        # /leaderboard
+│   ├── profile.tsx            # /profile
+│   ├── $.tsx                  # catch-all (redirects home via the app shell)
+│   └── api/health.ts          # GET /api/health -> server/routes
+├── router.tsx                 # Router config
+├── App.tsx                    # Auth gate, page transitions, bottom nav
+├── pages/ components/ ...     # Existing UI (unchanged)
+└── server/
+    ├── db/
+    │   ├── index.ts           # Pool + Drizzle instance + pingDatabase()
+    │   └── schema/index.ts    # Drizzle tables/relations (empty for now)
+    ├── models/index.ts        # Model layer: DB queries only
+    ├── controllers/           # Controller layer: request/response + business logic
+    │   └── health.controller.ts
+    └── routes/                # Route layer: maps HTTP methods to controllers
+        └── health.routes.ts
+```
+
+Request flow: `src/routes/api/*` (TanStack server route) → `src/server/routes/*` → `src/server/controllers/*` → `src/server/models/*` → `src/server/db/*`.
+
+Health check: `GET /api/health` → `{"status":"ok","database":"connected"}` (503 if PostgreSQL is down).
+
+## Notes
+
+- The UI, styling and page behaviour are unchanged; only routing moved from React Router to TanStack Router.
+- Auth and stats still use `localStorage` / mock data. Hooking them to the backend comes with the schema.
+- When creating a user table, add `users` to the schema (unique username + email) so sign-up uniqueness is shared across devices.
