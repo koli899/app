@@ -57,6 +57,20 @@
       "when": 1798190576054,
       "tag": "0007_question_json_shape",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798194981227,
+      "tag": "0008_question_schema_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798194984833,
+      "tag": "0009_google_auth",
+      "breakpoints": true
     }
   ]
 }
