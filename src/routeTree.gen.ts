@@ -15,9 +15,11 @@ import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResultsRouteImport } from './routes/results'
+import { Route as ApiAchievementsRouteImport } from './routes/api/achievements'
 import { Route as ApiBadgesRouteImport } from './routes/api/badges'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
+import { Route as ApiAchievementsSplatRouteImport } from './routes/api/achievements/$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBadgesSplatRouteImport } from './routes/api/badges/$'
 import { Route as ApiStatsSplatRouteImport } from './routes/api/stats/$'
@@ -52,6 +54,11 @@ const ResultsRoute = ResultsRouteImport.update({
   path: '/results',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAchievementsRoute = ApiAchievementsRouteImport.update({
+  id: '/api/achievements',
+  path: '/api/achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBadgesRoute = ApiBadgesRouteImport.update({
   id: '/api/badges',
   path: '/api/badges',
@@ -66,6 +73,11 @@ const ApiStatsRoute = ApiStatsRouteImport.update({
   id: '/api/stats',
   path: '/api/stats',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAchievementsSplatRoute = ApiAchievementsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ApiAchievementsRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -90,9 +102,11 @@ export interface FileRoutesByFullPath {
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
+  '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
+  '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/badges/$': typeof ApiBadgesSplatRoute
   '/api/stats/$': typeof ApiStatsSplatRoute
@@ -104,9 +118,11 @@ export interface FileRoutesByTo {
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
+  '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
+  '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/badges/$': typeof ApiBadgesSplatRoute
   '/api/stats/$': typeof ApiStatsSplatRoute
@@ -119,9 +135,11 @@ export interface FileRoutesById {
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
+  '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
+  '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/badges/$': typeof ApiBadgesSplatRoute
   '/api/stats/$': typeof ApiStatsSplatRoute
@@ -135,9 +153,11 @@ export interface FileRouteTypes {
     | '/play'
     | '/profile'
     | '/results'
+    | '/api/achievements'
     | '/api/badges'
     | '/api/health'
     | '/api/stats'
+    | '/api/achievements/$'
     | '/api/auth/$'
     | '/api/badges/$'
     | '/api/stats/$'
@@ -149,9 +169,11 @@ export interface FileRouteTypes {
     | '/play'
     | '/profile'
     | '/results'
+    | '/api/achievements'
     | '/api/badges'
     | '/api/health'
     | '/api/stats'
+    | '/api/achievements/$'
     | '/api/auth/$'
     | '/api/badges/$'
     | '/api/stats/$'
@@ -163,9 +185,11 @@ export interface FileRouteTypes {
     | '/play'
     | '/profile'
     | '/results'
+    | '/api/achievements'
     | '/api/badges'
     | '/api/health'
     | '/api/stats'
+    | '/api/achievements/$'
     | '/api/auth/$'
     | '/api/badges/$'
     | '/api/stats/$'
@@ -178,6 +202,7 @@ export interface RootRouteChildren {
   PlayRoute: typeof PlayRoute
   ProfileRoute: typeof ProfileRoute
   ResultsRoute: typeof ResultsRoute
+  ApiAchievementsRoute: typeof ApiAchievementsRouteWithChildren
   ApiBadgesRoute: typeof ApiBadgesRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiStatsRoute: typeof ApiStatsRouteWithChildren
@@ -228,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/achievements': {
+      id: '/api/achievements'
+      path: '/api/achievements'
+      fullPath: '/api/achievements'
+      preLoaderRoute: typeof ApiAchievementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/badges': {
       id: '/api/badges'
       path: '/api/badges'
@@ -248,6 +280,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/stats'
       preLoaderRoute: typeof ApiStatsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/achievements/$': {
+      id: '/api/achievements/$'
+      path: '/$'
+      fullPath: '/api/achievements/$'
+      preLoaderRoute: typeof ApiAchievementsSplatRouteImport
+      parentRoute: typeof ApiAchievementsRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -272,6 +311,18 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ApiAchievementsRouteChildren {
+  ApiAchievementsSplatRoute: typeof ApiAchievementsSplatRoute
+}
+
+const ApiAchievementsRouteChildren: ApiAchievementsRouteChildren = {
+  ApiAchievementsSplatRoute: ApiAchievementsSplatRoute,
+}
+
+const ApiAchievementsRouteWithChildren = ApiAchievementsRoute._addFileChildren(
+  ApiAchievementsRouteChildren,
+)
 
 interface ApiBadgesRouteChildren {
   ApiBadgesSplatRoute: typeof ApiBadgesSplatRoute
@@ -304,6 +355,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlayRoute: PlayRoute,
   ProfileRoute: ProfileRoute,
   ResultsRoute: ResultsRoute,
+  ApiAchievementsRoute: ApiAchievementsRouteWithChildren,
   ApiBadgesRoute: ApiBadgesRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiStatsRoute: ApiStatsRouteWithChildren,

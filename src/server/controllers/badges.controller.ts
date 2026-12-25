@@ -1,9 +1,8 @@
-import {timingSafeEqual} from 'node:crypto';
-import {authConfig} from '../config/auth';
 import type {Badge,BadgeMetric} from '../db/schema';
 import {BADGE_METRICS} from '../db/schema';
 import * as badgesModel from '../models/badges.model';
 import * as usersModel from '../models/users.model';
+import {adminDenied,isAdminRequest} from '../utils/admin';
 import {pgError} from '../utils/postgres';
 import {getSessionUserId} from '../utils/session';
 
@@ -24,40 +23,9 @@ function jsonData(data:unknown,status=200){
  return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 }
 
-function timingSafeText(a:string,b:string){
- const x=Buffer.from(a),y=Buffer.from(b);
- return x.length===y.length&&timingSafeEqual(x,y);
-}
-
-function adminKeyFrom(request:Request){
- const header=request.headers.get('x-admin-key')?.trim();
- if(header)return header;
- const auth=request.headers.get('authorization');
- return auth?.toLowerCase().startsWith('bearer ')?auth.slice(7).trim():'';
-}
-
-let warnedMissingKey=false;
-/** Write methods are admin-only, using the ADMIN_API_KEY (x-admin-key or Bearer). */
-function isAdmin(request:Request){
- const key=authConfig.adminApiKey;
- if(!key){
-  if(!warnedMissingKey){
-   warnedMissingKey=true;
-   console.error('[badges] ADMIN_API_KEY is not set. Badge create/update/delete are disabled.');
-  }
-  return false;
- }
- const given=adminKeyFrom(request);
- return Boolean(given)&&timingSafeText(given,key);
-}
-
-function adminDenied(){
- return jsonError(403,'form','You do not have permission to change badges.');
-}
-
 /** Read methods: any signed-in player, or an admin key (unlocked flags need a player). */
 async function viewer(request:Request){
- const admin=isAdmin(request);
+ const admin=isAdminRequest(request);
  const userId=getSessionUserId(request);
  if(userId){
   const user=await usersModel.findUserById(userId);
@@ -175,7 +143,7 @@ export const badgesController={
 
  /** POST /api/badges — admin creates a badge. */
  async create(request:Request){
-  if(!isAdmin(request))return adminDenied();
+  if(!isAdminRequest(request))return adminDenied();
   const parsed=await parseBody(request);
   if(parsed.error)return parsed.error;
   const source=parsed.body!;
@@ -195,7 +163,7 @@ export const badgesController={
 
  /** PATCH|PUT /api/badges/:id — admin updates a badge. */
  async update(request:Request,id:string,replace:boolean){
-  if(!isAdmin(request))return adminDenied();
+  if(!isAdminRequest(request))return adminDenied();
   const parsed=await parseBody(request);
   if(parsed.error)return parsed.error;
   const source=parsed.body!;
@@ -218,7 +186,7 @@ export const badgesController={
 
  /** DELETE /api/badges/:id — admin deletes a badge (its unlocks are removed too). */
  async remove(request:Request,id:string){
-  if(!isAdmin(request))return adminDenied();
+  if(!isAdminRequest(request))return adminDenied();
   try{
    const deleted=await badgesModel.deleteBadge(id);
    if(!deleted)return jsonError(404,'form','That badge does not exist.');
