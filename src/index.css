@@ -24,14 +24,12 @@
   --c-cream:#F5F0E6;
   --c-white:#FFFFFF;
   --c-ink:#24251F;
-  --arena-line:rgba(36,37,31,.07);
   color-scheme:light;
 }
 .dark{
   --c-cream:#1B1C16;
   --c-white:#2A2B22;
   --c-ink:#F5F0E6;
-  --arena-line:rgba(190,160,255,.16);
   color-scheme:dark;
 }
 
@@ -51,32 +49,6 @@ html{transition:background-color .35s ease}
 .floaty{animation:floaty 4.5s ease-in-out infinite}
 @keyframes shimmer{to{background-position:200% 0}}
 .shimmer{background-image:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:200% 100%;animation:shimmer 2.6s linear infinite}
-
-/* Game arena: the BrainRot ambience behind the question screen. Decorative
-   only, so it sits behind the content and never animates layout. The brand
-   logo is neon, so this one screen is allowed the glows and grid the rest of
-   the app does without. */
-.arena-glow{border-radius:9999px;will-change:transform}
-.arena-glow--lav{background:radial-gradient(circle at 50% 50%,rgba(169,155,245,.5),rgba(169,155,245,0) 64%)}
-.arena-glow--coral{background:radial-gradient(circle at 50% 50%,rgba(255,121,94,.42),rgba(255,121,94,0) 64%)}
-.arena-glow--lime{background:radial-gradient(circle at 50% 50%,rgba(199,243,107,.38),rgba(199,243,107,0) 64%)}
-.arena-glow--purple{background:radial-gradient(circle at 50% 50%,rgba(160,32,240,.26),rgba(160,32,240,0) 66%)}
-.dark .arena-glow--lav{background:radial-gradient(circle at 50% 50%,rgba(169,155,245,.5),rgba(169,155,245,0) 66%)}
-.dark .arena-glow--coral{background:radial-gradient(circle at 50% 50%,rgba(255,121,94,.42),rgba(255,121,94,0) 66%)}
-.dark .arena-glow--lime{background:radial-gradient(circle at 50% 50%,rgba(199,243,107,.26),rgba(199,243,107,0) 66%)}
-.dark .arena-glow--purple{background:radial-gradient(circle at 50% 50%,rgba(160,32,240,.6),rgba(160,32,240,0) 68%)}
-.arena-grid{
-  background-image:linear-gradient(to right,var(--arena-line) 1px,transparent 1px),linear-gradient(to bottom,var(--arena-line) 1px,transparent 1px);
-  background-size:46px 46px;
-  -webkit-mask-image:linear-gradient(to top,black,transparent 85%);
-  mask-image:linear-gradient(to top,black,transparent 85%);
-  animation:arena-pan 22s linear infinite;
-}
-@keyframes arena-pan{to{background-position:0 46px}}
-.arena-sweep{animation:arena-sweep 7s ease-in-out infinite}
-@keyframes arena-sweep{0%{transform:translateY(-40%)}100%{transform:translateY(340%)}}
-.arena-hot{animation:arena-hot .7s ease-in-out infinite}
-@keyframes arena-hot{50%{opacity:.5}}
 
 button:focus-visible,a:focus-visible{outline:3px solid var(--c-ink);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
