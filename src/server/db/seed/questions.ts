@@ -1,5 +1,5 @@
 /**
- * Seed questions for GK BLITZ.
+ * Seed questions for BrainRot.
  *
  * Each entry maps onto the `questions` table:
  *  - t   -> question.text

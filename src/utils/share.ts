@@ -1,10 +1,10 @@
 import {MAX_SCORE,QUESTIONS_PER_GAME} from './scoring';
 /** Mock URL: replace with a backend-issued challenge link later. */
-export const challengeUrl=(score:number)=>`https://gkblitz.example/challenge/${Math.random().toString(36).slice(2,8)}?score=${score}`;
-export const shareText=(score:number)=>`I scored ${score.toLocaleString()} / ${MAX_SCORE.toLocaleString()} on GK BLITZ ⚡ Can you beat me?`;
+export const challengeUrl=(score:number)=>`https://brainrot.example/challenge/${Math.random().toString(36).slice(2,8)}?score=${score}`;
+export const shareText=(score:number)=>`I scored ${score.toLocaleString()} / ${MAX_SCORE.toLocaleString()} on BrainRot ⚡ Can you beat me?`;
 export async function nativeShare(text:string,url:string){
  if(!navigator.share)return false;
- try{await navigator.share({title:'GK BLITZ',text,url})}catch{/* user cancelled */}
+ try{await navigator.share({title:'BrainRot',text,url})}catch{/* user cancelled */}
  return true;
 }
 export const whatsapp=(text:string,url:string)=>window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`,'_blank','noopener');
@@ -17,10 +17,10 @@ export function downloadCard(score:number,correct:number,rank:string){
  x.fillStyle='#C7F36B';x.beginPath();x.arc(920,260,330,0,7);x.fill();
  x.fillStyle='#A99BF5';x.beginPath();x.arc(80,1700,300,0,7);x.fill();
  x.fillStyle='#FF795E';x.beginPath();x.arc(930,1500,110,0,7);x.fill();
- x.fillStyle='#24251F';x.font='800 84px system-ui,sans-serif';x.fillText('GK BLITZ ⚡',80,190);
+ x.fillStyle='#24251F';x.font='800 84px system-ui,sans-serif';x.fillText('BrainRot ⚡',80,190);
  x.font='700 64px system-ui,sans-serif';x.fillText(rank,80,800);
  x.font='800 250px system-ui,sans-serif';x.fillText(score.toLocaleString(),70,1050);
  x.font='600 56px system-ui,sans-serif';x.fillText(`out of ${MAX_SCORE.toLocaleString()}, ${correct}/${QUESTIONS_PER_GAME} correct`,80,1140);
  x.font='800 72px system-ui,sans-serif';x.fillText('Think you can beat me?',80,1400);
- const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`gk-blitz-${score}.png`;a.click();
+ const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`brainrot-${score}.png`;a.click();
 }

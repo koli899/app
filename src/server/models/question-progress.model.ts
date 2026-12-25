@@ -1,7 +1,7 @@
 import {and,eq,gt,sql} from 'drizzle-orm';
 import {db} from '../db';
 import type {DbClient,Transaction} from '../db';
-import {userQuestionProgress} from '../db/schema';
+import {questions,userQuestionProgress} from '../db/schema';
 
 /**
  * Models (M in MVC): lifetime per-question progress.
@@ -24,6 +24,11 @@ export async function recordQuestionAnswer(
  tx:Transaction,
 ){
  const now=new Date();
+ // Stray or stale ids don't map to a real question; the progress table has a
+ // foreign key to `questions`, so inserting would abort the whole answer
+ // transaction. There is nothing to remember in that case, so skip it.
+ const [known]=await tx.select({id:questions.id}).from(questions).where(eq(questions.id,questionId)).limit(1);
+ if(!known)return;
  await tx.insert(userQuestionProgress)
   .values({
    userId,

@@ -22,7 +22,7 @@ export default function Profile(){
  return(
   <Page>
    <div className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><h1 className="break-all font-display text-5xl font-black tracking-tighter sm:text-6xl">{user?.username}</h1><p className="mt-1 break-all text-ink/70">{user?.email}</p></div><Btn size="sm" tone="white" onClick={logOut}>Log out</Btn></div>
-   {!s.games&&<Card className="mt-6 flex flex-wrap items-center justify-between gap-4"><p className="text-lg font-bold">No games played yet. Your stats and badges appear after your first blitz.</p><Btn size="sm" onClick={play}>Play now</Btn></Card>}
+   {!s.games&&<Card className="mt-6 flex flex-wrap items-center justify-between gap-4"><p className="text-lg font-bold">No games played yet. Your stats and badges appear after your first rot.</p><Btn size="sm" onClick={play}>Play now</Btn></Card>}
    <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
     {tiles.map(([l,v],i)=><div key={l} className={`rounded-3xl p-5 ${TILE[i][0]} ${TILE[i][1]}`}><p className="opacity-70">{l}</p><p className="font-display text-4xl font-black tabular-nums">{v}</p></div>)}
    </div>

@@ -1,6 +1,6 @@
-# GK BLITZ
+# BrainRot
 
-Quiz game built with TanStack Start (React + TanStack Router + server), PostgreSQL and Drizzle ORM.
+Rapid fire quiz game built with TanStack Start (React + TanStack Router + server), PostgreSQL and Drizzle ORM.
 
 ## Stack
 
