@@ -56,7 +56,7 @@ export default function Home(){
      <Card>
       <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-xl font-extrabold">Top today</h2><Link to="/leaderboard" className="font-bold underline">See all</Link></div>
       {error?<p className="text-ink/60">Couldn't load the leaderboard. Reload to try again.</p>
-       :board?board.top.length?<ol className="space-y-2">{board.top.slice(0,3).map(e=><BoardRow key={e.userId} e={e}/>)}</ol>:<p className="text-ink/60">No scores yet today. Be the first.</p>
+       :board?board.top.length?<ol className="space-y-2">{board.top.slice(0,3).map(e=><BoardRow key={e.userId} e={e} bar={false}/>)}</ol>:<p className="text-ink/60">No scores yet today. Be the first.</p>
        :<p className="text-ink/60">Loading…</p>}
      </Card>
     </div>
