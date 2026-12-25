@@ -4,7 +4,8 @@ import App from '../App';
 import appCss from '../index.css?url';
 import {THEME_SCRIPT} from '../utils/theme';
 
-const FAVICON='/brainrot-icon.png';
+const FAVICON='/brainrot-icon.svg';
+const APPLE_ICON='/brainrot-icon.png';
 
 export const Route=createRootRoute({
  head:()=>({
@@ -16,8 +17,8 @@ export const Route=createRootRoute({
    {name:'theme-color',content:'#F5F0E6'},
   ],
   links:[
-   {rel:'icon',href:FAVICON},
-   {rel:'apple-touch-icon',href:FAVICON},
+   {rel:'icon',href:FAVICON,type:'image/svg+xml'},
+   {rel:'apple-touch-icon',href:APPLE_ICON},
    {rel:'preconnect',href:'https://fonts.googleapis.com'},
    {rel:'preconnect',href:'https://fonts.gstatic.com',crossOrigin:''},
    {rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;700&display=swap'},

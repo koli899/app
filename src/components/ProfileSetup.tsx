@@ -30,7 +30,7 @@ export default function ProfileSetup(){
  return(
   <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-5">
    <motion.div role="dialog" aria-modal="true" aria-labelledby="setup-title" initial={{opacity:0,scale:.9,y:20}} animate={{opacity:1,scale:1,y:0}} transition={{type:'spring',damping:20,stiffness:260}} className="my-auto w-full max-w-md rounded-[2rem] bg-cream p-7 shadow-2xl">
-    <LogoLockup className="h-20 sm:h-24"/>
+    <LogoLockup className="h-28 sm:h-32"/>
     <h1 id="setup-title" className="mt-5 font-display text-4xl font-black leading-none tracking-tight">Set up your player</h1>
     <p className="mt-2 break-all text-ink/70">Signed in as {user.email}. Pick a username and an avatar for the leaderboard.</p>
     <form onSubmit={submit} noValidate className="mt-5 space-y-4">

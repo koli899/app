@@ -20,14 +20,14 @@ export const Page=({children}:{children:ReactNode})=>(
 );
 export const Logo=()=>(
  <span className="inline-flex items-center gap-2.5 font-display text-2xl font-black tracking-tighter">
-  <img src="/brainrot-icon.png" alt="" aria-hidden width={40} height={40} className="h-10 w-10 shrink-0"/>
+  <img src="/brainrot-icon.svg" alt="" aria-hidden width={40} height={40} className="h-10 w-10 shrink-0"/>
   <span>Brain<span className="text-coral">Rot</span></span>
  </span>
 );
 /** The full brand lockup (badge + wordmark + tagline), for the sign-in screens. */
-export const LogoLockup=({className='h-24 sm:h-28'}:{className?:string})=>(
- <img src="/brainrot-logo.webp" alt="BrainRot — Rapid Fire Quiz" width={1024} height={683}
-  className={`w-auto rounded-2xl border-2 border-ink object-cover ${className}`}/>
+export const LogoLockup=({className='h-32 sm:h-36'}:{className?:string})=>(
+ <img src="/brainrot-logo.png" alt="BrainRot — Rapid Fire Quiz" width={720} height={760}
+  className={`w-auto ${className}`}/>
 );
 /** Icon button that flips between light and dark. The icon follows the `.dark`
  *  class through CSS, so it needs no state and can't cause a hydration flash. */

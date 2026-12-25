@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-label="BrainRot">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A0B3E"/>
+      <stop offset="1" stop-color="#0B0413"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="62%">
+      <stop offset="0" stop-color="#A020F0" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#A020F0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D08BFF"/>
+      <stop offset=".5" stop-color="#A020F0"/>
+      <stop offset="1" stop-color="#6C0FBF"/>
+    </linearGradient>
+    <linearGradient id="brain" gradientUnits="userSpaceOnUse" x1="76" y1="100" x2="180" y2="186">
+      <stop offset="0" stop-color="#FF4D9E"/>
+      <stop offset=".55" stop-color="#FF1478"/>
+      <stop offset="1" stop-color="#B3169F"/>
+    </linearGradient>
+    <linearGradient id="bolt" gradientUnits="userSpaceOnUse" x1="120" y1="96" x2="140" y2="192">
+      <stop offset="0" stop-color="#FFF08A"/>
+      <stop offset=".45" stop-color="#FFD500"/>
+      <stop offset="1" stop-color="#F5A800"/>
+    </linearGradient>
+    <linearGradient id="streak" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="48" y2="0">
+      <stop offset="0" stop-color="#FF4D9E" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FF5BA6" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="streak2" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="60" y2="0">
+      <stop offset="0" stop-color="#C77BFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B45BFF" stop-opacity="1"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <!-- app tile -->
+  <rect x="0" y="0" width="256" height="256" rx="58" fill="url(#tile)"/>
+  <rect x="0" y="0" width="256" height="256" rx="58" fill="url(#glow)"/>
+
+  <!-- speed streaks (trailing left) -->
+  <g>
+    <path d="M2 103 h60 a7 7 0 0 1 0 13 H2 a6.5 6.5 0 0 1 0 -13 Z" fill="url(#streak)"/>
+    <path d="M20 133 h54 a6 6 0 0 1 0 12 H20 a6 6 0 0 1 0 -12 Z" fill="url(#streak2)"/>
+    <path d="M8 162 h56 a6 6 0 0 1 0 12 H8 a6 6 0 0 1 0 -12 Z" fill="url(#streak)"/>
+  </g>
+
+  <!-- stopwatch crown -->
+  <rect x="119" y="37" width="18" height="20" rx="6" fill="#6C0FBF"/>
+  <rect x="110" y="23" width="36" height="16" rx="7" fill="url(#ring)"/>
+  <rect x="115" y="26" width="26" height="4.5" rx="2.2" fill="#E9C7FF" opacity=".75"/>
+
+  <!-- stopwatch case -->
+  <circle cx="128" cy="140" r="86" fill="#16061F"/>
+  <circle cx="128" cy="140" r="86" fill="none" stroke="url(#ring)" stroke-width="11"/>
+  <circle cx="128" cy="140" r="76" fill="none" stroke="#FF1478" stroke-width="3" opacity=".65"/>
+  <path d="M62 108 a86 86 0 0 1 60 -50" fill="none" stroke="#F2D8FF" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+  <circle cx="128" cy="140" r="70" fill="#0E0314"/>
+
+  <!-- brain -->
+  <g fill="url(#brain)">
+    <ellipse cx="106" cy="118" rx="27" ry="23"/>
+    <ellipse cx="94" cy="141" rx="27" ry="25"/>
+    <ellipse cx="106" cy="164" rx="25" ry="21"/>
+    <ellipse cx="150" cy="118" rx="27" ry="23"/>
+    <ellipse cx="162" cy="141" rx="27" ry="25"/>
+    <ellipse cx="150" cy="164" rx="25" ry="21"/>
+    <ellipse cx="128" cy="112" rx="22" ry="20"/>
+    <ellipse cx="128" cy="145" rx="20" ry="46"/>
+  </g>
+  <g fill="none" stroke="#5C0640" stroke-width="3.4" stroke-linecap="round" opacity=".5">
+    <path d="M104 112 q-10 7 -2 16"/>
+    <path d="M92 140 q12 6 2 16"/>
+    <path d="M112 158 q-8 7 -1 14"/>
+    <path d="M152 112 q10 7 2 16"/>
+    <path d="M164 140 q-12 6 -2 16"/>
+    <path d="M144 158 q8 7 1 14"/>
+  </g>
+  <path d="M128 100 V182" stroke="#3A0230" stroke-width="3.6" stroke-linecap="round" opacity=".45"/>
+
+  <!-- lightning bolt through the brain -->
+  <g filter="url(#soft)" opacity=".55"><path d="M139 90 L107 151 H126 L115 196 L152 127 H132 Z" fill="#FFD500"/></g>
+  <path d="M139 90 L107 151 H126 L115 196 L152 127 H132 Z" fill="url(#bolt)" stroke="#3A0230" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M137 99 L114 146 h13 l-4 27 22 -45 h-14 Z" fill="#FFF6C4" opacity=".55"/>
+</svg>
