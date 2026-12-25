@@ -29,14 +29,14 @@ export default function Results(){
   <Page>
    {perfect&&<Confetti/>}
    <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-    <div className="rounded-3xl bg-ink p-8 text-cream">
+    <div className="rounded-3xl bg-night p-8 text-paper">
      <p className="font-display text-2xl font-bold text-lime">{rank}</p>
      <p className="mt-2 font-display text-8xl font-black leading-none tabular-nums sm:text-9xl"><Count to={score}/></p>
-     <p className="mt-2 text-xl text-cream/70">out of {MAX_SCORE.toLocaleString()}</p>
+     <p className="mt-2 text-xl text-paper/70">out of {MAX_SCORE.toLocaleString()}</p>
      <div className="mt-6 flex gap-2" aria-label="Result of each question">
       {answers.map((a,i)=><motion.span key={i} initial={{scale:0}} animate={{scale:1}} transition={{delay:.8+i*.1}} className={`h-4 flex-1 rounded-full ${a.correct?'bg-lime':'bg-coral'}`}/>)}
      </div>
-     {perfect&&<motion.p initial={{scale:.6,opacity:0}} animate={{scale:1,opacity:1}} transition={{delay:1.6}} className="mt-6 inline-block -rotate-2 rounded-2xl bg-lime px-4 py-2 font-display text-2xl font-black text-ink">🏆 Perfect 7 unlocked</motion.p>}
+     {perfect&&<motion.p initial={{scale:.6,opacity:0}} animate={{scale:1,opacity:1}} transition={{delay:1.6}} className="mt-6 inline-block -rotate-2 rounded-2xl bg-lime px-4 py-2 font-display text-2xl font-black text-night">🏆 Perfect 7 unlocked</motion.p>}
     </div>
     <div className="grid grid-cols-2 gap-3">
      <Card><p className="text-ink/60">Correct</p><p className="font-display text-5xl font-black">{correct}/{QUESTIONS_PER_GAME}</p></Card>

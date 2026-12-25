@@ -3,7 +3,7 @@ import type {ComponentType} from 'react';
 import {AnimatePresence,MotionConfig} from 'framer-motion';
 import {Link,Navigate,useRouterState} from '@tanstack/react-router';
 import {Home,Trophy,User} from 'lucide-react';
-import {Blobs,MuteBtn} from './components/ui';
+import {Blobs,MuteBtn,ThemeBtn} from './components/ui';
 import AuthGate from './components/AuthGate';
 import ProfileSetup from './components/ProfileSetup';
 import {useAuth} from './store/authStore';
@@ -51,6 +51,7 @@ export default function App(){
         <Icon size={20}/><span className="hidden sm:inline">{label}</span>
        </Link>
       ))}
+      <ThemeBtn/>
       <MuteBtn/>
      </nav>
     )}

@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {motion} from 'framer-motion';
-import {Btn,Logo} from './ui';
+import {Btn,Logo,ThemeBtn} from './ui';
 
 // Player-facing messages only; setup details stay in the server logs.
 const AUTH_ERRORS:Record<string,string>={
@@ -37,6 +37,7 @@ export default function AuthGate(){
 
  return(
   <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-5">
+   <div className="fixed right-4 top-4 z-10 rounded-full bg-cream"><ThemeBtn/></div>
    <motion.div role="dialog" aria-modal="true" aria-labelledby="auth-title" initial={{opacity:0,scale:.9,y:20}} animate={{opacity:1,scale:1,y:0}} transition={{type:'spring',damping:20,stiffness:260}} className="my-auto w-full max-w-md rounded-[2rem] bg-cream p-7 shadow-2xl">
     <Logo/>
     <h1 id="auth-title" className="mt-5 font-display text-5xl font-black leading-[.95] tracking-tight">Ready to blitz?</h1>
