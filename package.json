@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
@@ -23,6 +26,7 @@
     "framer-motion": "^15.0.3",
     "ioredis": "^6.2.0",
     "lucide-react": "^0.460.0",
+    "nitro": "^3.0.26122300",
     "nodemailer": "^11.3.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
