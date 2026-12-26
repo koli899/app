@@ -1,66 +1,157 @@
+import {useEffect,useState} from 'react';
 import {Link} from '@tanstack/react-router';
 import {motion} from 'framer-motion';
+import type {Variants} from 'framer-motion';
 import {Play} from 'lucide-react';
 import {Btn,Card,Logo,Page} from '../components/ui';
 import {BoardRow} from '../features/leaderboard/BoardRow';
+import {Count} from '../animations';
 import {useAsync} from '../hooks/useAsync';
 import {leaderboardApi} from '../services/leaderboard';
 import {usePlay} from '../hooks/usePlay';
 import {useAuth} from '../store/authStore';
 import {loadStats} from '../utils/storage';
-import {QUESTIONS_PER_GAME} from '../utils/scoring';
+import {MAX_SCORE} from '../utils/scoring';
 
 const THEMES=['Science','Geography','History','Sports','Technology','Business','General Knowledge'];
-const CHIPS=[['?','bg-lav'],['!','bg-coral'],['⚡','bg-lime']];
+const TICKER=['Science','Geography','History','Sports','Technology','Business','General Knowledge','Movies','Music','Food','Animals','Mythology'];
+const CHIPS=[['?','bg-lav'],['!','bg-coral'],['⚡','bg-lime']] as const;
+const STEPS:[string,string,string][]=[
+ ['01','Tap play','Seven random questions, one at a time.'],
+ ['02','Beat the clock','Five seconds each. A fast answer scores 1,000.'],
+ ['03','Climb the board','Daily, weekly and all-time ranks update with every blitz.'],
+];
+
+// One orchestrated entrance for the hero and rail, so the page settles instead of
+// fading every block on its own. Reduced motion is handled globally.
+const wrap:Variants={hidden:{},show:{transition:{staggerChildren:.09,delayChildren:.05}}};
+const rise:Variants={hidden:{opacity:0,y:26},show:{opacity:1,y:0,transition:{type:'spring',stiffness:260,damping:24}}};
+
+/** Time left until midnight, refreshed every 30 seconds. */
+function useMidnight(){
+ const [left,setLeft]=useState('');
+ useEffect(()=>{
+  const tick=()=>{
+   const now=new Date(),end=new Date(now);end.setHours(24,0,0,0);
+   const ms=Math.max(0,+end-+now);
+   setLeft(`${Math.floor(ms/3.6e6)}h ${Math.floor(ms/6e4)%60}m`);
+  };
+  tick();
+  const id=setInterval(tick,30000);
+  return()=>clearInterval(id);
+ },[]);
+ return left;
+}
 
 export default function Home(){
  const play=usePlay();
  const user=useAuth(s=>s.user);
  const s=loadStats();
  const {data:board,error}=useAsync(()=>leaderboardApi.get('daily'));
+ const left=useMidnight();
  const theme=THEMES[Math.floor(Date.now()/864e5)%THEMES.length];
+ const played=s.games>0;
+ const acc=s.answered?Math.round(s.correct/s.answered*100):0;
+ const recent=[...s.recent].slice(0,6).reverse();
+
  return(
   <Page>
-   <header className="flex items-center justify-between gap-3"><Logo/><span className="max-w-[50%] truncate rounded-full bg-white px-4 py-2 font-bold">Hi, {user?.username}</span></header>
-   <div className="mt-10 grid gap-8 lg:grid-cols-[1.5fr_1fr]">
-    <section>
-     <h1 className="font-display text-6xl font-black leading-[.9] tracking-tighter sm:text-8xl">
+   <header className="flex items-center justify-between gap-3">
+    <Logo/>
+    <span className="flex min-w-0 items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 font-bold shadow-[0_12px_30px_-16px_rgba(36,37,31,.35)]">
+     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cream text-lg" aria-hidden>{user?.avatar||'🙂'}</span>
+     <span className="truncate">Hi, {user?.username}</span>
+    </span>
+   </header>
+
+   <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-12">
+    <motion.section variants={wrap} initial="hidden" animate="show">
+     <motion.h1 variants={rise} className="font-display text-5xl font-black leading-[.9] tracking-tighter sm:text-7xl lg:text-8xl">
       <span className="block">7 QUESTIONS.</span>
-      <span className="block">5 SECONDS <span className="inline-block -rotate-2 rounded-2xl bg-lime px-3">EACH.</span></span>
-     </h1>
-     <p className="mt-6 max-w-md text-xl text-ink/70">Four answers, one correct. The faster you tap, the more you score.</p>
-     <div className="mt-8 flex flex-wrap items-center gap-8">
+      <span className="block">5 SECONDS <span className="inline-block -rotate-2 rounded-2xl bg-lime px-3 text-night">EACH.</span></span>
+     </motion.h1>
+     <motion.p variants={rise} className="mt-6 max-w-md text-lg text-ink/70 sm:text-xl">
+      Four answers, one correct. The faster you tap, the more you score — up to {MAX_SCORE.toLocaleString()} a blitz.
+     </motion.p>
+     <motion.div variants={rise} className="mt-8 flex flex-wrap items-center gap-6">
       <Btn size="xl" onClick={play}><span className="inline-flex items-center gap-3"><Play fill="currentColor"/>PLAY NOW</span></Btn>
-      <div className="hidden gap-3 sm:flex" aria-hidden>
-       {CHIPS.map(([t,c],i)=><motion.div key={t} animate={{y:[0,-12,0],rotate:[-6,6,-6]}} transition={{repeat:Infinity,duration:3.5+i,ease:'easeInOut'}} className={`grid h-16 w-16 place-items-center rounded-2xl border-2 border-ink font-display text-3xl font-black ${c}`}>{t}</motion.div>)}
+      <div className="flex gap-3" aria-hidden>
+       {CHIPS.map(([t,c],i)=>(
+        <motion.div key={t} animate={{y:[0,-12,0],rotate:[-7,7,-7]}} transition={{repeat:Infinity,duration:3.4+i*.7,ease:'easeInOut'}}
+         className={`grid h-14 w-14 place-items-center rounded-2xl border-2 border-ink font-display text-2xl font-black text-night sm:h-16 sm:w-16 sm:text-3xl ${c}`}>{t}</motion.div>
+       ))}
       </div>
-     </div>
-    </section>
-    <div className="space-y-5">
-     <section className="rounded-3xl bg-lav p-6">
-      <h2 className="font-display text-xl font-extrabold">Daily challenge</h2>
-      <p className="mt-2 font-display text-4xl font-black leading-none">{theme}</p>
-      <p className="mt-2 text-ink/80">Score 4,500 or more to land in today's top five.</p>
+     </motion.div>
+    </motion.section>
+
+    <motion.aside variants={wrap} initial="hidden" animate="show" className="space-y-5">
+     <motion.section variants={rise} className="rounded-3xl bg-lav p-6 text-night">
+      <div className="flex items-start justify-between gap-3">
+       <h2 className="font-display text-xl font-extrabold">Daily challenge</h2>
+       <span className="shrink-0 rounded-full bg-night/10 px-3 py-1 font-display text-sm font-black tabular-nums">{left}</span>
+      </div>
+      <p className="mt-2 font-display text-4xl font-black leading-none tracking-tight">{theme}</p>
+      <p className="mt-3 text-night/70">Today's theme. One blitz before midnight to lead the board.</p>
       <Btn tone="white" size="sm" className="mt-4" onClick={play}>Take the challenge</Btn>
-     </section>
-     <Card>
-      <h2 className="font-display text-xl font-extrabold">Personal best</h2>
-      <p className="font-display text-5xl font-black tabular-nums">{s.best?s.best.toLocaleString():'No score yet'}</p>
-      <h3 className="mt-5 font-bold">Recent activity</h3>
-      {s.recent.length?(
-       <ul className="mt-2 space-y-2">{s.recent.slice(0,3).map(r=>(
-        <li key={r.at} className="flex justify-between"><span className="font-bold tabular-nums">{r.score.toLocaleString()}</span><span className="text-ink/60">{r.correct}/{QUESTIONS_PER_GAME} correct on {new Date(r.at).toLocaleDateString()}</span></li>
-       ))}</ul>
-      ):<p className="mt-2 text-ink/60">No games yet. Your first blitz takes 35 seconds.</p>}
-     </Card>
-     <Card>
-      <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-xl font-extrabold">Top today</h2><Link to="/leaderboard" className="font-bold underline">See all</Link></div>
-      {error?<p className="text-ink/60">Couldn't load the leaderboard. Reload to try again.</p>
-       :board?board.top.length?<ol className="space-y-2">{board.top.slice(0,3).map(e=><BoardRow key={e.userId} e={e} bar={false}/>)}</ol>:<p className="text-ink/60">No scores yet today. Be the first.</p>
-       :<p className="text-ink/60">Loading…</p>}
-     </Card>
-    </div>
+     </motion.section>
+
+     <motion.div variants={rise}>
+      <Card>
+       <h2 className="font-display text-xl font-extrabold">Personal best</h2>
+       {played?<>
+        <p className="mt-2 font-display text-5xl font-black tabular-nums"><Count to={s.best}/></p>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-4 text-ink/60"><span>{s.games} {s.games===1?'game':'games'} played</span><span>{acc}% accuracy</span></p>
+        {recent.length>0&&<>
+         <div className="mt-5 flex h-16 items-end gap-1.5" aria-hidden>
+          {recent.map(r=>(
+           <motion.span key={r.at} initial={{height:0}} animate={{height:`${Math.max(8,Math.round(r.score/MAX_SCORE*100))}%`}}
+            transition={{type:'spring',stiffness:200,damping:22}} className="flex-1 rounded-t-md bg-lime"/>
+          ))}
+         </div>
+         <p className="mt-2 text-sm text-ink/50">Last {recent.length} blitz{recent.length===1?'':'es'}</p>
+        </>}
+       </>:<p className="mt-2 text-ink/60">No games yet. Your first blitz takes 35 seconds.</p>}
+      </Card>
+     </motion.div>
+
+     <motion.section variants={rise}>
+      <div className="flex items-baseline justify-between gap-3">
+       <h2 className="font-display text-xl font-extrabold">Top today</h2>
+       <Link to="/leaderboard" className="text-sm font-bold underline decoration-2 underline-offset-4 hover:no-underline">See all</Link>
+      </div>
+      {error?<p className="mt-3 text-ink/60">Couldn't load the leaderboard. Reload to try again.</p>
+       :board?board.top.length?<ol className="mt-3 space-y-2">{board.top.slice(0,3).map(e=><BoardRow key={e.userId} e={e} bar={false}/>)}</ol>
+       :<p className="mt-3 text-ink/60">No scores yet today. One blitz gets you on the board.</p>
+       :<p className="mt-3 text-ink/60" aria-busy>Loading…</p>}
+     </motion.section>
+    </motion.aside>
    </div>
+
+   <section className="relative mt-12 -mx-5 overflow-hidden border-y-2 border-ink bg-ink py-3 text-cream" aria-hidden>
+    <div className="marquee flex w-max">
+     {[0,1].map(k=>(
+      <div key={k} className="flex shrink-0">
+       {TICKER.map(c=>(
+        <span key={c} className="flex items-center gap-6 whitespace-nowrap px-6 font-display text-lg font-black">
+         <span>{c}</span><span className="h-2 w-2 shrink-0 rounded-full bg-lime"/>
+        </span>
+       ))}
+      </div>
+     ))}
+    </div>
+   </section>
+
+   <section className="mt-12">
+    <h2 className="font-display text-2xl font-black">How a blitz works</h2>
+    <ol className="mt-5 grid gap-5 sm:grid-cols-3">
+     {STEPS.map(([n,t,d])=>(
+      <li key={n} className="flex gap-4 sm:block">
+       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-lime font-display text-lg font-black text-night">{n}</span>
+       <div className="sm:mt-3"><p className="font-display text-lg font-extrabold">{t}</p><p className="mt-1 text-ink/70">{d}</p></div>
+      </li>
+     ))}
+    </ol>
+   </section>
   </Page>
  );
 }

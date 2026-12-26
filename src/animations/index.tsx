@@ -11,7 +11,7 @@ export function Count({to,ms=1500}:{to:number;ms?:number}){
  return<>{v.toLocaleString()}</>;
 }
 
-const COLORS=['#C7F36B','#FF795E','#A99BF5','#24251F','#FFFFFF'];
+const COLORS=['#C7F36B','#FF795E','#A99BF5','var(--c-ink)','var(--c-white)'];
 export function Confetti(){
  const reduce=useReducedMotion();
  const bits=useMemo(()=>Array.from({length:70},(_,i)=>({x:Math.random()*100,d:Math.random()*.6,s:6+Math.random()*8,r:Math.random()*720,c:COLORS[i%5],t:2.2+Math.random()*1.5})),[]);

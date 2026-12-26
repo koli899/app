@@ -43,18 +43,18 @@ export default function Game(){
    </div>
    <div className="mt-5 flex min-h-10 items-center justify-between">
     <p className="font-display text-xl font-black">Score <span className="tabular-nums">{score.toLocaleString()}</span></p>
-    {streak>=2&&<motion.span key={streak} initial={{scale:.5}} animate={{scale:1}} className="flex items-center gap-1 rounded-full bg-coral px-4 py-1.5 font-black"><Flame size={18}/>×{streak}</motion.span>}
+    {streak>=2&&<motion.span key={streak} initial={{scale:.5}} animate={{scale:1}} className="flex items-center gap-1 rounded-full bg-coral px-4 py-1.5 font-black text-night"><Flame size={18}/>×{streak}</motion.span>}
    </div>
    <div className="mt-6 grid items-start gap-8 lg:grid-cols-[220px_1fr]">
     <div className="relative mx-auto h-32 w-32 sm:h-44 sm:w-44 lg:h-52 lg:w-52" role="timer" aria-label={`${Math.ceil(left)} seconds left`}>
      <svg viewBox="0 0 120 120" className="-rotate-90">
-      <circle cx="60" cy="60" r="54" fill="#fff" stroke="#24251F22" strokeWidth="9"/>
-      <circle cx="60" cy="60" r="54" fill="none" stroke={hot?'#FF795E':'#24251F'} strokeWidth="9" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*elapsed/QUESTION_MS}/>
+      <circle cx="60" cy="60" r="54" fill="var(--c-white)" stroke="var(--c-ink)" strokeOpacity=".13" strokeWidth="9"/>
+      <circle cx="60" cy="60" r="54" fill="none" stroke={hot?'#FF795E':'var(--c-ink)'} strokeWidth="9" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*elapsed/QUESTION_MS}/>
      </svg>
      <span className={`absolute inset-0 grid place-items-center font-display text-5xl font-black sm:text-7xl tabular-nums ${hot?'text-coral':''}`}>{Math.ceil(left)}</span>
     </div>
     <motion.div key={q.id} initial={{opacity:0,x:48}} animate={{opacity:1,x:0}}>
-     <span className="rounded-full bg-lav px-4 py-1.5 text-sm font-bold">{q.category}</span>
+     <span className="rounded-full bg-lav px-4 py-1.5 text-sm font-bold text-night">{q.category}</span>
      <h1 className="mt-4 font-display text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">{q.question}</h1>
      {q.image&&<QuestionImage src={q.image} alt={q.imageAlt??'Image for this question'}/>}
      <div className={`mt-6 grid gap-3 ${q.image?'grid-cols-2':'sm:grid-cols-2'}`}>
@@ -62,7 +62,7 @@ export default function Game(){
        const right=!!a&&id===q.correct,bad=a?.choice===id&&!right;
        return(
         <motion.button key={id} disabled={!!a} onClick={()=>submit(id)} animate={bad?{x:[0,-10,10,-6,6,0]}:right?{scale:[1,1.04,1]}:{}} transition={{duration:.4}}
-         className={`flex cursor-pointer items-center gap-3 rounded-3xl border-2 border-ink p-4 text-left font-display text-lg font-bold sm:gap-4 sm:p-5 sm:text-xl transition enabled:hover:-translate-y-1 enabled:active:scale-[.98] ${right?'bg-lime':bad?'bg-coral':'bg-white'} ${a&&!right&&!bad?'opacity-40':''}`}>
+         className={`flex cursor-pointer items-center gap-3 rounded-3xl border-2 border-ink p-4 text-left font-display text-lg font-bold sm:gap-4 sm:p-5 sm:text-xl transition enabled:hover:-translate-y-1 enabled:active:scale-[.98] ${right?'bg-lime text-night':bad?'bg-coral text-night':'bg-white'} ${a&&!right&&!bad?'opacity-40':''}`}>
          <span className="grid h-8 w-8 shrink-0 sm:h-10 sm:w-10 place-items-center rounded-full bg-ink text-cream">{'ABCD'[i]}</span>{text}
         </motion.button>
        );

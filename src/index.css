@@ -1,7 +1,49 @@
 @import "tailwindcss";
-@theme{--color-cream:#F5F0E6;--color-lime:#C7F36B;--color-ink:#24251F;--color-coral:#FF795E;--color-lav:#A99BF5;--font-display:"Bricolage Grotesque",system-ui,sans-serif;--font-sans:"DM Sans",system-ui,sans-serif}
-html,body{background:#F5F0E6;color:#24251F;font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}
+
+/* Class-based dark mode: the theme util toggles `.dark` on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Palette (DESIGN.md §2). The three neutrals are theme-adaptive so every
+   bg-cream / bg-white / text-ink / border-ink already follows the theme.
+   lime, coral and lavender stay fixed in both themes. */
+@theme{
+  --color-cream:var(--c-cream);
+  --color-white:var(--c-white);
+  --color-ink:var(--c-ink);
+  --color-lime:#C7F36B;
+  --color-coral:#FF795E;
+  --color-lav:#A99BF5;
+  /* Fixed pair for surfaces that must stay dark in both themes (e.g. the score panel). */
+  --color-night:#24251F;
+  --color-paper:#F5F0E6;
+  --font-display:"Bricolage Grotesque",system-ui,sans-serif;
+  --font-sans:"DM Sans",system-ui,sans-serif;
+}
+
+:root{
+  --c-cream:#F5F0E6;
+  --c-white:#FFFFFF;
+  --c-ink:#24251F;
+  color-scheme:light;
+}
+.dark{
+  --c-cream:#1B1C16;
+  --c-white:#2A2B22;
+  --c-ink:#F5F0E6;
+  color-scheme:dark;
+}
+
+html,body{background:var(--c-cream);color:var(--c-ink);font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}
+body{transition:background-color .35s ease,color .35s ease}
+
 @keyframes drift{50%{transform:translate(34px,-26px) rotate(10deg)}}
 .drift{animation:drift 14s ease-in-out infinite}
-button:focus-visible,a:focus-visible{outline:3px solid #24251F;outline-offset:3px}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.marquee{animation:marquee 32s linear infinite}
+@keyframes floaty{50%{transform:translateY(-12px)}}
+.floaty{animation:floaty 4.5s ease-in-out infinite}
+@keyframes shimmer{to{background-position:200% 0}}
+.shimmer{background-image:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:200% 100%;animation:shimmer 2.6s linear infinite}
+
+button:focus-visible,a:focus-visible{outline:3px solid var(--c-ink);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
