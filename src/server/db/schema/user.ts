@@ -1,0 +1,107 @@
+import {relations,sql} from 'drizzle-orm';
+import {integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
+
+/**
+ * Per-user stats buckets:
+ * - daily: resets at the start of each day
+ * - weekly: resets at the start of each week
+ * - all_time: lifetime totals ("till now")
+ *
+ * Accuracy = correctAnswers / questionsAnswered. It is derived, not stored,
+ * so it can never drift out of sync with the underlying counts.
+ */
+export const statsPeriod=pgEnum('stats_period',['daily','weekly','all_time']);
+
+/** Account details only. */
+export const users=pgTable('users',{
+ id:uuid('id').primaryKey().defaultRandom(),
+ username:varchar('username',{length:20}).notNull(),
+ avatar:varchar('avatar',{length:255}),
+ email:varchar('email',{length:254}).notNull(),
+ createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),
+ updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
+},(t)=>[
+ // Same rules as the app: usernames/emails are unique regardless of letter case.
+ uniqueIndex('users_username_lower_unique').on(sql`lower(${t.username})`),
+ uniqueIndex('users_email_lower_unique').on(sql`lower(${t.email})`),
+]);
+
+/**
+ * One row per user per period (daily / weekly / all_time).
+ * Holds score, accuracy counts (correctAnswers / questionsAnswered), highest
+ * score, best streak, perfect 7s, games played and the live current match score.
+ * currentMatchScore is a single live value, so the model keeps it on the
+ * all_time row (the other period rows leave it at 0).
+ */
+export const userStats=pgTable('user_stats',{
+ userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ period:statsPeriod('period').notNull(),
+ score:integer('score').notNull().default(0),
+ highestScore:integer('highest_score').notNull().default(0),
+ gamesPlayed:integer('games_played').notNull().default(0),
+ correctAnswers:integer('correct_answers').notNull().default(0),
+ questionsAnswered:integer('questions_answered').notNull().default(0),
+ currentMatchScore:integer('current_match_score').notNull().default(0),
+ bestStreak:integer('best_streak').notNull().default(0),
+ perfectSevens:integer('perfect_sevens').notNull().default(0),
+ updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
+},(t)=>[
+ // One stats row per user per period.
+ primaryKey({columns:[t.userId,t.period],name:'user_stats_pk'}),
+]);
+
+/** Unlocked achievements/badges; a badge can be unlocked only once per user. */
+export const userAchievements=pgTable('user_achievements',{
+ userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ badgeId:varchar('badge_id',{length:32}).notNull(),
+ unlockedAt:timestamp('unlocked_at',{withTimezone:true}).notNull().defaultNow(),
+},(t)=>[
+ // Same achievement cannot be added twice for a user.
+ primaryKey({columns:[t.userId,t.badgeId],name:'user_achievements_pk'}),
+]);
+
+/**
+ * Current-match question state: one row per user.
+ * - questionsAttempted: question numbers attempted in the current match
+ * - correctAnswers: question numbers answered correctly in the current match
+ *
+ * Counts for the current match are the lengths of these arrays. Both arrays are
+ * kept duplicate-free in the model layer (merge with a Set before saving) —
+ * Postgres cannot enforce element uniqueness inside an array.
+ */
+export const userQuestionStats=pgTable('user_question_stats',{
+ userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ questionsAttempted:integer('questions_attempted').array().notNull().default([]),
+ correctAnswers:integer('correct_answers').array().notNull().default([]),
+ updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
+},(t)=>[
+ // One current-match row per user.
+ primaryKey({columns:[t.userId],name:'user_question_stats_pk'}),
+]);
+
+export const usersRelations=relations(users,({many,one})=>({
+ stats:many(userStats),
+ achievements:many(userAchievements),
+ questionStats:one(userQuestionStats),
+}));
+
+export const userStatsRelations=relations(userStats,({one})=>({
+ user:one(users,{fields:[userStats.userId],references:[users.id]}),
+}));
+
+export const userAchievementsRelations=relations(userAchievements,({one})=>({
+ user:one(users,{fields:[userAchievements.userId],references:[users.id]}),
+}));
+
+export const userQuestionStatsRelations=relations(userQuestionStats,({one})=>({
+ user:one(users,{fields:[userQuestionStats.userId],references:[users.id]}),
+}));
+
+export type User=typeof users.$inferSelect;
+export type NewUser=typeof users.$inferInsert;
+export type UserStats=typeof userStats.$inferSelect;
+export type NewUserStats=typeof userStats.$inferInsert;
+export type UserAchievement=typeof userAchievements.$inferSelect;
+export type NewUserAchievement=typeof userAchievements.$inferInsert;
+export type UserQuestionStats=typeof userQuestionStats.$inferSelect;
+export type NewUserQuestionStats=typeof userQuestionStats.$inferInsert;
