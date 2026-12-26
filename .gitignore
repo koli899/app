@@ -1,4 +1,8 @@
 node_modules/
 dist/
+.output/
+.tanstack/
+.nitro/
+.vinxi/
 .env
 DESIGN.md

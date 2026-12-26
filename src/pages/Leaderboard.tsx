@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {motion} from 'framer-motion';
 import {Btn,Notice,Page} from '../components/ui';
 import {LbRow} from '../features/leaderboard/Row';
@@ -13,13 +13,28 @@ export default function Leaderboard(){
  const [k,setK]=useState<Period>('d');
  const {data,error}=useAsync(api.getLeaderboard);
  const s=loadStats();
+ // One persistent pill slides to the active tab. (A shared layoutId pill blocks the
+ // page's exit animation once the tab has been switched.)
+ const tabs=useRef<(HTMLButtonElement|null)[]>([]);
+ const [pill,setPill]=useState<{x:number;w:number}|null>(null);
+ const active=TABS.findIndex(([id])=>id===k);
+ useLayoutEffect(()=>{
+  const el=tabs.current[active];
+  if(!el)return;
+  const measure=()=>setPill({x:el.offsetLeft,w:el.offsetWidth});
+  measure();
+  const ro=new ResizeObserver(measure);
+  ro.observe(el);
+  document.fonts?.ready.then(measure);
+  return()=>ro.disconnect();
+ },[active]);
  return(
   <Page>
    <h1 className="font-display text-6xl font-black tracking-tighter">Leaderboard</h1>
-   <div role="tablist" className="mt-6 inline-flex rounded-full bg-white p-1.5">
-    {TABS.map(([id,l])=>(
-     <button key={id} role="tab" aria-selected={k===id} onClick={()=>setK(id)} className="relative cursor-pointer rounded-full px-5 py-3 font-bold">
-      {k===id&&<motion.span layoutId="lb-tab" className="absolute inset-0 rounded-full bg-ink"/>}
+   <div role="tablist" className="relative mt-6 inline-flex rounded-full bg-white p-1.5">
+    {pill&&<motion.span aria-hidden initial={false} animate={{x:pill.x,width:pill.w}} transition={{type:'spring',stiffness:500,damping:35}} className="absolute inset-y-1.5 left-0 rounded-full bg-ink"/>}
+    {TABS.map(([id,l],i)=>(
+     <button key={id} ref={el=>{tabs.current[i]=el}} role="tab" aria-selected={k===id} onClick={()=>setK(id)} className="relative z-10 cursor-pointer rounded-full px-5 py-3 font-bold">
       <span className={`relative ${k===id?'text-cream':''}`}>{l}</span>
      </button>
     ))}

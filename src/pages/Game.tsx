@@ -1,6 +1,6 @@
 import {useEffect} from 'react';
-import {Link,Navigate,useNavigate} from 'react-router-dom';
-import {motion} from 'framer-motion';
+import {Link,Navigate,useNavigate} from '@tanstack/react-router';
+import {motion,useIsPresent} from 'framer-motion';
 import {Flame,X} from 'lucide-react';
 import {useGame} from '../store/gameStore';
 import {useQuestionTimer} from '../features/game/useQuestionTimer';
@@ -13,6 +13,7 @@ const C=2*Math.PI*54;
 
 export default function Game(){
  const nav=useNavigate();
+ const present=useIsPresent();
  const {status,questions,index,answers,score,streak,start,answer,next}=useGame();
  const q=questions[index],a=answers[index];
  const {elapsed,read}=useQuestionTimer(status==='playing'&&!!q&&!a,q?.id??'',()=>submit(null));
@@ -25,8 +26,8 @@ export default function Game(){
   r.correct?sfx.right():sfx.wrong();
  };
 
- if(status==='done')return<Navigate to="/results" replace/>;
- if(status==='error')return<Page><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav('/')}>Back home</Btn></Notice></Page>;
+ if(status==='done')return present?<Navigate to="/results" replace/>:null;
+ if(status==='error')return<Page><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Back home</Btn></Notice></Page>;
  if(!q)return<Page><p className="py-32 text-center font-display text-3xl font-black">Shuffling questions…</p></Page>;
 
  const left=Math.max(0,(QUESTION_MS-elapsed)/1000),hot=left<2&&!a;
