@@ -111,6 +111,11 @@ export interface VaultLeaderboardItem{
  bestStreak:number;accuracy:number;updatedAt:string;
 }
 
+export interface VaultDeletedAccountItem{
+ id:string;username:string|null;email:string;deletionCount:number;
+ firstDeletedAt:string;lastDeletedAt:string;
+}
+
 export interface VaultBadge{
  id:string;name:string;description:string;emoji:string;
  metric:string;threshold:number;minGames:number;unlockCount:number;
@@ -202,6 +207,12 @@ export const vaultApi={
   request<{period:string;limit:number;since:string|null;items:VaultLeaderboardItem[]}>(`/leaderboard${query({period,limit})}`),
  removeFromLeaderboard:(period:string,userId:string)=>
   request<{ok:true}>(`/leaderboard/${encodeURIComponent(period)}/${encodeURIComponent(userId)}`,{method:'DELETE'}),
+
+ /* Deleted accounts (churn log) */
+ deletedAccounts:(params:{q?:string;page?:number;limit?:number})=>
+  request<Paged<VaultDeletedAccountItem>>(`/deleted-accounts${query(params)}`),
+ deleteDeletedAccount:(id:string)=>
+  request<{ok:true}>(`/deleted-accounts/${encodeURIComponent(id)}`,{method:'DELETE'}),
 
  /* Daily challenge scheduler */
  dailyChallenges:()=>request<{from:string;to:string;slots:VaultDailySlot[]}>('/daily-challenges'),

@@ -27,6 +27,7 @@ export const authRoutes={
   const action=actionOf(request);
   if(action==='setup')return authController.setup(request);
   if(action==='logout')return authController.logout(request);
+  if(action==='delete')return authController.deleteAccount(request);
   return notFound();
  },
 };

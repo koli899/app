@@ -1,4 +1,6 @@
+import {useState} from 'react';
 import {useNavigate} from '@tanstack/react-router';
+import {motion} from 'framer-motion';
 import {Btn,Card,Page} from '../components/ui';
 import {BadgeTile} from '../features/achievements/BadgeTile';
 import {useAchievements} from '../features/achievements/useAchievements';
@@ -14,7 +16,8 @@ const TILE=[['bg-lime','text-night'],['bg-lav','text-night'],['bg-coral','text-n
 export default function Profile(){
  const play=usePlay();
  const nav=useNavigate();
- const {user,logOut}=useAuth();
+ const {user,logOut,deleteAccount,busy,error,clearError}=useAuth();
+ const [confirmOpen,setConfirmOpen]=useState(false);
  const s=loadStats();
  const achievements=useAchievements();
  const unlocked=achievements.filter(b=>b.unlocked).length;
@@ -79,7 +82,32 @@ export default function Profile(){
        ))}
       </ul>
       :null}
+
+    <div className="mt-10">
+     <h2 className="font-display text-3xl font-black">Danger zone</h2>
+     <Card className="mt-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+       <p className="font-bold">Delete account</p>
+       <p className="mt-1 text-sm text-ink/60">Permanently removes your profile, stats, badges and progress. This can't be undone.</p>
+      </div>
+      <Btn size="sm" tone="coral" className="shrink-0" onClick={()=>{clearError();setConfirmOpen(true)}}>Delete account</Btn>
+     </Card>
+    </div>
    </div>
+
+   {confirmOpen&&(
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-5" onClick={()=>{if(!busy)setConfirmOpen(false)}}>
+     <motion.div role="dialog" aria-modal="true" aria-labelledby="delete-title" onClick={e=>e.stopPropagation()} initial={{opacity:0,scale:.9,y:20}} animate={{opacity:1,scale:1,y:0}} transition={{type:'spring',damping:20,stiffness:260}} className="my-auto w-full max-w-md rounded-[2rem] bg-cream p-7 shadow-2xl">
+      <h2 id="delete-title" className="font-display text-3xl font-black">Delete your account?</h2>
+      <p className="mt-2 text-ink/70">This permanently deletes <span className="font-bold break-all">{user?.username}</span> and all your stats, badges and progress. You can sign in with Google again later and start fresh, but your old data won't come back.</p>
+      {error?.field==='form'&&<p role="alert" className="mt-4 rounded-lg bg-coral/25 px-3 py-2 font-bold">{error.message}</p>}
+      <div className="mt-6 flex flex-wrap justify-end gap-3">
+       <Btn size="sm" tone="white" disabled={busy} onClick={()=>{clearError();setConfirmOpen(false)}}>Cancel</Btn>
+       <Btn size="sm" tone="coral" disabled={busy} onClick={()=>void deleteAccount()}>{busy?'Deleting…':'Yes, delete'}</Btn>
+      </div>
+     </motion.div>
+    </div>
+   )}
   </Page>
  );
 }

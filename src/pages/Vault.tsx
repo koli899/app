@@ -17,8 +17,9 @@ import LeaderboardSection from '../features/vault/LeaderboardSection';
 import BadgesSection from '../features/vault/BadgesSection';
 import DailySection from '../features/vault/DailySection';
 import MailSection from '../features/vault/MailSection';
+import DeletedAccountsSection from '../features/vault/DeletedAccountsSection';
 
-type Tab='overview'|'players'|'questions'|'daily'|'mail'|'candles'|'leaderboard'|'badges';
+type Tab='overview'|'players'|'questions'|'daily'|'mail'|'candles'|'leaderboard'|'badges'|'deleted';
 
 const TABS:[Tab,string][]=[
  ['overview','Overview'],
@@ -29,6 +30,7 @@ const TABS:[Tab,string][]=[
  ['candles','Candles'],
  ['leaderboard','Leaderboard'],
  ['badges','Badges'],
+ ['deleted','Deleted'],
 ];
 
 export default function Vault(){
@@ -118,6 +120,7 @@ function VaultAuth(){
     {tab==='candles'&&<CandlesSection onExpired={onExpired}/>}
     {tab==='leaderboard'&&<LeaderboardSection onExpired={onExpired}/>}
     {tab==='badges'&&<BadgesSection onExpired={onExpired}/>}
+    {tab==='deleted'&&<DeletedAccountsSection onExpired={onExpired}/>}
    </main>
   </div>
  );

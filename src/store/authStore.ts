@@ -12,10 +12,18 @@ interface A{
  checkSession:()=>Promise<void>;
  completeProfile:(username:string,avatar:string)=>Promise<void>;
  logOut:()=>void;
+ deleteAccount:()=>Promise<void>;
  clearError:()=>void;
 }
 
 const toError=(e:unknown)=>e instanceof AuthError?{field:e.field,message:e.message}:{field:'form',message:'Something went wrong. Check your connection and try again.'};
+
+/** Wipes the cached session and any in-progress game/candle state. */
+function resetLocalSession(){
+ cacheUser(null);
+ useGame.setState({status:'idle',error:null,questions:[],index:0,answers:[],score:0,streak:0,bestStreak:0,prevBest:0});
+ useCandlesStore.getState().reset();
+}
 
 export const useAuth=create<A>(set=>({
  // `loading` stays true until the server session has been checked (see App.tsx).
@@ -38,10 +46,16 @@ export const useAuth=create<A>(set=>({
  },
  logOut:()=>{
   void authApi.logOut();
-  cacheUser(null);
-  useGame.setState({status:'idle',error:null,questions:[],index:0,answers:[],score:0,streak:0,bestStreak:0,prevBest:0});
-  useCandlesStore.getState().reset();
+  resetLocalSession();
   set({user:null,error:null});
+ },
+ deleteAccount:async()=>{
+  set({busy:true,error:null});
+  try{
+   await authApi.deleteAccount();
+   resetLocalSession();
+   set({user:null,busy:false,error:null});
+  }catch(e){set({busy:false,error:toError(e)})}
  },
  clearError:()=>set({error:null}),
 }));

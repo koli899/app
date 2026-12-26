@@ -6,6 +6,7 @@ import type {Question,UserStats} from '../db/schema';
 import {runCandleRefill} from '../jobs/candleRefill.job';
 import * as achievementsModel from '../models/achievements.model';
 import * as badgesModel from '../models/badges.model';
+import * as deletedAccountsModel from '../models/deletedAccounts.model';
 import * as leaderboardModel from '../models/leaderboard.model';
 import type {Difficulty} from '../models/questions.model';
 import * as questionsModel from '../models/questions.model';
@@ -501,6 +502,27 @@ export const vaultController={
   const removed=await vaultModel.removeFromLeaderboard(period,userId);
   if(!removed)return fail(404,'form','That player has no row on this board.');
   await invalidateLeaderboard(userId);
+  return json({ok:true});
+ },
+
+ /* ---------------- Deleted accounts (churn log) ---------------- */
+ async listDeletedAccounts(request:Request){
+  const url=new URL(request.url);
+  const query=(url.searchParams.get('q')??'').trim().slice(0,120);
+  const page=intParam(url.searchParams.get('page'),1,1,100_000);
+  const limit=intParam(url.searchParams.get('limit'),20,1,100);
+  const {rows,total}=await deletedAccountsModel.listDeletedAccounts({query,page,limit});
+  const items=rows.map(row=>({
+   id:row.id,username:row.username,email:row.email,deletionCount:row.deletionCount,
+   firstDeletedAt:row.firstDeletedAt.toISOString(),lastDeletedAt:row.lastDeletedAt.toISOString(),
+  }));
+  return json({items,total,page,limit,pages:Math.max(1,Math.ceil(total/limit))});
+ },
+
+ async deleteDeletedAccount(request:Request,id:string){
+  if(!UUID_RE.test(id))return fail(400,'id','Send a valid id.');
+  const deleted=await deletedAccountsModel.deleteDeletedAccount(id);
+  if(!deleted)return fail(404,'form','That entry does not exist.');
   return json({ok:true});
  },
 
