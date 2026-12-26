@@ -17,6 +17,8 @@
  */
 export type SeedDifficulty='easy'|'medium'|'hard';
 
+import {EXTRA_QUESTIONS} from './questions.extra';
+
 export interface SeedQuestion{
  t:string;
  a:string;
@@ -252,4 +254,6 @@ export const QUESTIONS:SeedQuestion[]=[
  {t:'Which winged horse appears in Greek mythology?',a:'Pegasus',w:['Centaur','Phoenix','Griffin'],c:'Mythology',d:'medium'},
  {t:'In Hindu mythology, who is the god of creation?',a:'Brahma',w:['Shiva','Vishnu','Ganesha'],c:'Mythology',d:'medium'},
  {t:'In Egyptian mythology, who is the god of the underworld?',a:'Osiris',w:['Ra','Horus','Set'],c:'Mythology',d:'hard'},
+
+ ...EXTRA_QUESTIONS,
 ];

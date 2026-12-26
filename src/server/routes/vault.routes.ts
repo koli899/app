@@ -63,6 +63,7 @@ export const vaultRoutes={
      case 'candles':return vaultController.listCandles(request);
      case 'leaderboard':return vaultController.listLeaderboard(request);
      case 'badges':return vaultController.listBadges();
+      case 'deleted-accounts':return vaultController.listDeletedAccounts(request);
       case 'daily-challenges':return dailyAdminController.list();
       case 'email-campaign':return mailAdminController.get();
      default:return notFound();
@@ -151,6 +152,7 @@ export const vaultRoutes={
    }
    if(parts.length===3&&parts[0]==='leaderboard')return vaultController.removeFromLeaderboard(request,parts[1],parts[2]);
    if(parts.length===2&&parts[0]==='badges')return badgesController.remove(request,parts[1]);
+   if(parts.length===2&&parts[0]==='deleted-accounts')return vaultController.deleteDeletedAccount(request,parts[1]);
     if(parts.length===2&&parts[0]==='daily-challenges')return dailyAdminController.remove(request,parts[1]);
    return notFound();
   });

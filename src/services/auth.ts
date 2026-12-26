@@ -10,6 +10,7 @@ export interface AuthApi{
  getSession():Promise<User|null>;
  completeProfile(username:string,avatar:string):Promise<User>;
  logOut():Promise<void>;
+ deleteAccount():Promise<void>;
 }
 
 interface ApiUser{id:string;username:string;email:string;avatar:string}
@@ -45,5 +46,8 @@ export const authApi:AuthApi={
  },
  async logOut(){
   try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'})}catch{/* the local session is still cleared */}
+ },
+ async deleteAccount(){
+  await request<{ok:boolean}>('/api/auth/delete',{method:'POST'});
  },
 };

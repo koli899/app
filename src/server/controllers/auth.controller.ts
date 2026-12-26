@@ -1,8 +1,9 @@
 import {isAvatar,USER_RE} from '../../utils/profile';
 import {isGoogleAuthConfigured} from '../config/auth';
 import type {User} from '../db/schema';
+import * as deletedAccountsModel from '../models/deletedAccounts.model';
 import * as usersModel from '../models/users.model';
-import {getUser,invalidateUser} from '../services/cache.service';
+import {getUser,invalidateLeaderboard,invalidateUser} from '../services/cache.service';
 import {exchangeGoogleCode,fetchGoogleProfile,googleAuthorizeUrl} from '../services/google';
 import {pgError} from '../utils/postgres';
 import {
@@ -150,5 +151,25 @@ export const authController={
  /** POST /api/auth/logout — clears the session cookie. */
  logout(request:Request){
   return Response.json({ok:true},{headers:{'Set-Cookie':clearSessionCookie(request),'Cache-Control':'no-store'}});
+ },
+
+ /**
+  * POST /api/auth/delete — permanently deletes the signed-in player's account.
+  * Their username + email are kept in the `deleted_accounts` churn log; all
+  * other data is removed. The session cookie is cleared so the browser forgets
+  * the (now gone) user.
+  */
+ async deleteAccount(request:Request){
+  const userId=getSessionUserId(request);
+  if(!userId)return sessionMissing();
+  try{
+   await deletedAccountsModel.deleteAccount(userId);
+   await invalidateUser(userId);
+   await invalidateLeaderboard(userId);
+   return Response.json({ok:true},{headers:{'Set-Cookie':clearSessionCookie(request),'Cache-Control':'no-store'}});
+  }catch(err){
+   console.error('[auth] account deletion failed:',err instanceof Error?err.message:err);
+   return jsonError(500,'form','Could not delete your account. Try again.');
+  }
  },
 };
