@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect,useMemo} from 'react';
 import {Link,Navigate,useNavigate} from '@tanstack/react-router';
 import {motion,useIsPresent} from 'framer-motion';
 import {Flame,X} from 'lucide-react';
@@ -12,12 +12,25 @@ import QuestionImage from '../components/QuestionImage';
 
 const C=2*Math.PI*54;
 
+// The feedback line is flavoured, so a round does not read the same way every
+// time. One line is picked per answer and held while it is on screen.
+const CORRECT_LINES=['Nice','Spot on','Boom','Yes!','Nailed it'];
+const WRONG_LINES=['Not quite','Not this one','So close','Missed it','Nope'];
+const TIMEOUT_LINES=["Time's up",'Too slow','Out of time','Tick tock'];
+const pick=(lines:string[])=>lines[Math.floor(Math.random()*lines.length)];
+
 export default function Game(){
  const nav=useNavigate();
  const present=useIsPresent();
  const {status,questions,index,answers,score,streak,start,answer,next}=useGame();
  const q=questions[index],a=answers[index];
  const {elapsed,read}=useQuestionTimer(status==='playing'&&!!q&&!a,q?.id??'',()=>submit(null));
+ // Held stable for as long as the current answer is on screen.
+ const line=useMemo(()=>{
+  if(!a)return '';
+  if(a.correct)return `${pick(CORRECT_LINES)} +${a.points}`;
+  return pick(a.choice?WRONG_LINES:TIMEOUT_LINES);
+ },[a]);
  useEffect(()=>{if(status==='idle')start()},[]);
  useEffect(()=>{if(!a)return;const t=setTimeout(next,1700);return()=>clearTimeout(t)},[a,next]);
 
@@ -61,7 +74,7 @@ export default function Game(){
      {q.image&&<QuestionImage src={q.image} alt={q.imageAlt??'Image for this question'}/>}
      <div className={`mt-6 grid gap-3 ${q.image?'grid-cols-2':'sm:grid-cols-2'}`}>
       {Object.entries(q.options).map(([id,text],i)=>{
-       const right=!!a&&id===q.correct,bad=a?.choice===id&&!right;
+       const right=!!a&&a.correct&&id===q.correct,bad=a?.choice===id&&!right;
        return(
         <motion.button key={id} disabled={!!a} onClick={()=>submit(id)} animate={bad?{x:[0,-10,10,-6,6,0]}:right?{scale:[1,1.04,1]}:{}} transition={{duration:.4}}
          className={`flex cursor-pointer items-center gap-3 rounded-3xl border-2 border-ink p-4 text-left font-display text-lg font-bold sm:gap-4 sm:p-5 sm:text-xl transition enabled:hover:-translate-y-1 enabled:active:scale-[.98] ${right?'bg-lime text-night':bad?'bg-coral text-night':'bg-white'} ${a&&!right&&!bad?'opacity-40':''}`}>
@@ -73,9 +86,9 @@ export default function Game(){
      <div className="mt-5 min-h-24" aria-live="polite">
       {a&&(
        <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
-        <p className="font-display text-3xl font-black">{a.correct?`+${a.points}`:a.choice?'Not quite':"Time's up"}</p>
-        {!a.correct&&<p className="font-bold">Answer: {q.options[q.correct]}</p>}
-        {q.explanation&&<p className="text-ink/70">{q.explanation}</p>}
+        <p className="font-display text-3xl font-black">{line}</p>
+        {/* Only explain once it's been answered right — never give the answer away. */}
+        {a.correct&&q.explanation&&<p className="text-ink/70">{q.explanation}</p>}
        </motion.div>
       )}
      </div>
