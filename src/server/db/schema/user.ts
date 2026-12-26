@@ -1,5 +1,5 @@
 import {relations,sql} from 'drizzle-orm';
-import {integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
+import {index,integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
 import {badges} from './badge';
 
 /**
@@ -57,6 +57,8 @@ export const userStats=pgTable('user_stats',{
 },(t)=>[
  // One stats row per user per period.
  primaryKey({columns:[t.userId,t.period],name:'user_stats_pk'}),
+ // Leaderboard reads top scores per period; this index keeps those queries fast.
+ index('user_stats_period_score_idx').on(t.period,t.score),
 ]);
 
 /** Unlocked achievements/badges; a badge can be unlocked only once per user. */

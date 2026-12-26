@@ -18,6 +18,7 @@ import { Route as ResultsRouteImport } from './routes/results'
 import { Route as ApiAchievementsRouteImport } from './routes/api/achievements'
 import { Route as ApiBadgesRouteImport } from './routes/api/badges'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiLeaderboardRouteImport } from './routes/api/leaderboard'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
 import { Route as ApiAchievementsSplatRouteImport } from './routes/api/achievements/$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -69,6 +70,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLeaderboardRoute = ApiLeaderboardRouteImport.update({
+  id: '/api/leaderboard',
+  path: '/api/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStatsRoute = ApiStatsRouteImport.update({
   id: '/api/stats',
   path: '/api/stats',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/api/leaderboard': typeof ApiLeaderboardRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/api/leaderboard': typeof ApiLeaderboardRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/api/leaderboard': typeof ApiLeaderboardRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/api/achievements'
     | '/api/badges'
     | '/api/health'
+    | '/api/leaderboard'
     | '/api/stats'
     | '/api/achievements/$'
     | '/api/auth/$'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/api/achievements'
     | '/api/badges'
     | '/api/health'
+    | '/api/leaderboard'
     | '/api/stats'
     | '/api/achievements/$'
     | '/api/auth/$'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/api/achievements'
     | '/api/badges'
     | '/api/health'
+    | '/api/leaderboard'
     | '/api/stats'
     | '/api/achievements/$'
     | '/api/auth/$'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   ApiAchievementsRoute: typeof ApiAchievementsRouteWithChildren
   ApiBadgesRoute: typeof ApiBadgesRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiLeaderboardRoute: typeof ApiLeaderboardRoute
   ApiStatsRoute: typeof ApiStatsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/leaderboard': {
+      id: '/api/leaderboard'
+      path: '/api/leaderboard'
+      fullPath: '/api/leaderboard'
+      preLoaderRoute: typeof ApiLeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/stats': {
@@ -358,6 +378,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAchievementsRoute: ApiAchievementsRouteWithChildren,
   ApiBadgesRoute: ApiBadgesRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
+  ApiLeaderboardRoute: ApiLeaderboardRoute,
   ApiStatsRoute: ApiStatsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

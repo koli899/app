@@ -2,10 +2,9 @@ import {Link} from '@tanstack/react-router';
 import {motion} from 'framer-motion';
 import {Play} from 'lucide-react';
 import {Btn,Card,Logo,Page} from '../components/ui';
-import {LbRow} from '../features/leaderboard/Row';
-import {ranked} from '../features/leaderboard/rank';
-import {api} from '../services/api';
+import {BoardRow} from '../features/leaderboard/BoardRow';
 import {useAsync} from '../hooks/useAsync';
+import {leaderboardApi} from '../services/leaderboard';
 import {usePlay} from '../hooks/usePlay';
 import {useAuth} from '../store/authStore';
 import {loadStats} from '../utils/storage';
@@ -18,7 +17,7 @@ export default function Home(){
  const play=usePlay();
  const user=useAuth(s=>s.user);
  const s=loadStats();
- const {data,error}=useAsync(api.getLeaderboard);
+ const {data:board,error}=useAsync(()=>leaderboardApi.get('daily'));
  const theme=THEMES[Math.floor(Date.now()/864e5)%THEMES.length];
  return(
   <Page>
@@ -57,7 +56,7 @@ export default function Home(){
      <Card>
       <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-xl font-extrabold">Top today</h2><Link to="/leaderboard" className="font-bold underline">See all</Link></div>
       {error?<p className="text-ink/60">Couldn't load the leaderboard. Reload to try again.</p>
-       :data?<ol className="space-y-2">{ranked(data,'d',s).slice(0,3).map((r,i)=><LbRow key={r.n} r={r} i={i} k="d"/>)}</ol>
+       :board?board.top.length?<ol className="space-y-2">{board.top.slice(0,3).map(e=><BoardRow key={e.userId} e={e} bar={false}/>)}</ol>:<p className="text-ink/60">No scores yet today. Be the first.</p>
        :<p className="text-ink/60">Loading…</p>}
      </Card>
     </div>
