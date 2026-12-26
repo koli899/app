@@ -11,9 +11,22 @@ if(!process.env.DATABASE_URL&&existsSync(envFile))process.loadEnvFile(envFile);
 const connectionString=process.env.DATABASE_URL;
 if(!connectionString)throw new Error('DATABASE_URL is missing. Copy .env.example to .env and set it.');
 
+function numberFromEnv(name:string,fallback:number){
+ const value=Number(process.env[name]);
+ return Number.isFinite(value)&&value>0?value:fallback;
+}
+
 // Reuse one pool across dev hot reloads so connections are not leaked.
+// Pool sizes are tunable per instance; pair a bigger pool with PgBouncer (or a
+// managed pooler) when many instances share one database.
 const globalForDb=globalThis as unknown as {gkbPool?:Pool};
-const pool=globalForDb.gkbPool??new Pool({connectionString});
+const pool=globalForDb.gkbPool??new Pool({
+ connectionString,
+ max:numberFromEnv('PG_POOL_MAX',20),
+ idleTimeoutMillis:numberFromEnv('PG_POOL_IDLE_MS',30_000),
+ connectionTimeoutMillis:numberFromEnv('PG_POOL_CONNECT_TIMEOUT_MS',5_000),
+ maxUses:numberFromEnv('PG_POOL_MAX_USES',7_500),
+});
 pool.on('error',err=>console.error('[db] idle client error:',err.message));
 if(process.env.NODE_ENV!=='production')globalForDb.gkbPool=pool;
 

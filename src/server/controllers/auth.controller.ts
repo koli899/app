@@ -2,6 +2,7 @@ import {isAvatar,USER_RE} from '../../utils/profile';
 import {isGoogleAuthConfigured} from '../config/auth';
 import type {User} from '../db/schema';
 import * as usersModel from '../models/users.model';
+import {getUser,invalidateUser} from '../services/cache.service';
 import {exchangeGoogleCode,fetchGoogleProfile,googleAuthorizeUrl} from '../services/google';
 import {pgError} from '../utils/postgres';
 import {
@@ -95,6 +96,7 @@ export const authController={
     }
    }
 
+   await invalidateUser(user.id);
    return redirectTo('/',[clearStateCookie(request),createSessionCookie(request,user.id)]);
   }catch(err){
    console.error('[auth] Google sign-in failed:',err instanceof Error?err.message:err);
@@ -107,7 +109,7 @@ export const authController={
   const userId=getSessionUserId(request);
   if(!userId)return Response.json({user:null},{headers:{'Cache-Control':'no-store'}});
   try{
-   const user=await usersModel.findUserById(userId);
+   const user=await getUser(userId);
    if(!user)return Response.json({user:null},{headers:{'Cache-Control':'no-store','Set-Cookie':clearSessionCookie(request)}});
    return Response.json({user:publicUser(user)},{headers:{'Cache-Control':'no-store'}});
   }catch(err){
@@ -131,11 +133,12 @@ export const authController={
   if(!isAvatar(avatar))return jsonError(400,'avatar','Pick an avatar to continue.');
 
   try{
-   const existing=await usersModel.findUserById(userId);
+   const existing=await getUser(userId);
    if(!existing)return sessionMissing();
    if(existing.username)return jsonError(409,'form','Your profile is already set up.');
    const updated=await usersModel.completeUserProfile(userId,{username,avatar});
    if(!updated)return jsonError(409,'form','Your profile is already set up.');
+   await invalidateUser(updated.id);
    return Response.json({user:publicUser(updated)});
   }catch(err){
    if(pgError(err).code==='23505')return jsonError(409,'username','That username is taken. Try another one.');

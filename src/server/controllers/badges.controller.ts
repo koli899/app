@@ -1,7 +1,7 @@
 import type {Badge,BadgeMetric} from '../db/schema';
 import {BADGE_METRICS} from '../db/schema';
 import * as badgesModel from '../models/badges.model';
-import * as usersModel from '../models/users.model';
+import {getBadges,getUser,invalidateBadges} from '../services/cache.service';
 import {adminDenied,isAdminRequest} from '../utils/admin';
 import {pgError} from '../utils/postgres';
 import {getSessionUserId} from '../utils/session';
@@ -28,7 +28,7 @@ async function viewer(request:Request){
  const admin=isAdminRequest(request);
  const userId=getSessionUserId(request);
  if(userId){
-  const user=await usersModel.findUserById(userId);
+  const user=await getUser(userId);
   if(user)return{userId:user.id,admin};
  }
  return admin?{userId:null,admin:true}:null;
@@ -116,7 +116,7 @@ export const badgesController={
   const who=await viewer(request);
   if(!who)return jsonError(401,'form','Log in with Google to continue.');
   try{
-   const all=await badgesModel.listBadges();
+   const all=await getBadges();
    const unlocked=who.userId?await badgesModel.listUnlockedBadges(who.userId):[];
    const map=new Map(unlocked.map(u=>[u.badgeId,u.unlockedAt]));
    return jsonData({badges:all.map(b=>publicBadge(b,map.has(b.id),map.get(b.id)??null))});
@@ -131,7 +131,7 @@ export const badgesController={
   const who=await viewer(request);
   if(!who)return jsonError(401,'form','Log in with Google to continue.');
   try{
-   const badge=await badgesModel.findBadgeById(id);
+   const badge=(await getBadges()).find(entry=>entry.id===id);
    if(!badge)return jsonError(404,'form','That badge does not exist.');
    const unlocked=who.userId?(await badgesModel.listUnlockedBadges(who.userId)).find(u=>u.badgeId===id):undefined;
    return jsonData({badge:publicBadge(badge,!!unlocked,unlocked?.unlockedAt??null)});
@@ -153,6 +153,7 @@ export const badgesController={
   if(fields.error)return jsonError(400,fields.error.field,fields.error.message);
   try{
    const badge=await badgesModel.createBadge({id,...fields.values!});
+   await invalidateBadges();
    return jsonData({badge:publicBadge(badge)},201);
   }catch(err){
    if(pgError(err).code==='23505')return jsonError(409,'id','That badge id is already taken.');
@@ -177,6 +178,7 @@ export const badgesController={
    if(fields.error)return jsonError(400,fields.error.field,fields.error.message);
    const badge=await badgesModel.updateBadge(id,fields.values!);
    if(!badge)return jsonError(404,'form','That badge does not exist.');
+   await invalidateBadges();
    return jsonData({badge:publicBadge(badge)});
   }catch(err){
    console.error('[badges] could not update badge:',err instanceof Error?err.message:err);
@@ -190,6 +192,7 @@ export const badgesController={
   try{
    const deleted=await badgesModel.deleteBadge(id);
    if(!deleted)return jsonError(404,'form','That badge does not exist.');
+   await invalidateBadges();
    return jsonData({ok:true});
   }catch(err){
    console.error('[badges] could not delete badge:',err instanceof Error?err.message:err);

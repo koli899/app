@@ -1,7 +1,6 @@
 import type {LeaderboardRow} from '../db/schema';
-import * as leaderboardModel from '../models/leaderboard.model';
 import type {BoardQuery} from '../models/leaderboard.model';
-import * as usersModel from '../models/users.model';
+import {getLeaderboardMe,getLeaderboardTop,getUser} from '../services/cache.service';
 import {parsePeriod,periodEnd,periodStart} from '../utils/period';
 import {getSessionUserId} from '../utils/session';
 
@@ -46,16 +45,14 @@ export const leaderboardController={
   const period=parsed??'daily';
 
   try{
-   const user=await usersModel.findUserById(userId);
+   const user=await getUser(userId);
    if(!user)return jsonError(401,'form','Log in with Google to continue.');
 
    const now=new Date();
    const query:BoardQuery={period,since:periodStart(period,now)};
-   const rows=await leaderboardModel.listTop(query,LEADERBOARD_LIMIT);
-   const meRow=await leaderboardModel.findEntry(userId,query);
-   const me=meRow
-    ?publicEntry(meRow,await leaderboardModel.countRankedAbove(meRow,query)+1,userId)
-    :null;
+   const rows=await getLeaderboardTop(period,query,LEADERBOARD_LIMIT);
+   const meEntry=await getLeaderboardMe(period,userId,query);
+   const me=meEntry?publicEntry(meEntry.row,meEntry.rank,userId):null;
 
    return jsonData({
     period,

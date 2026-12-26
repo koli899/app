@@ -2,12 +2,12 @@ import {QUESTIONS_PER_GAME,QUESTION_MS,pointsFor} from '../../utils/scoring';
 import {db,withTransaction} from '../db';
 import type {DbClient} from '../db';
 import type {Badge,UserStats} from '../db/schema';
-import * as badgesModel from '../models/badges.model';
 import * as questionProgressModel from '../models/question-progress.model';
 import * as statsModel from '../models/stats.model';
 import type {StatsValues} from '../models/stats.model';
-import * as usersModel from '../models/users.model';
+import {getBadges,getQuestionIds,getUser,invalidateLeaderboard} from '../services/cache.service';
 import {PERIODS,periodStart,type StatsPeriod} from '../utils/period';
+import {rateLimit} from '../utils/rateLimit';
 import {getSessionUserId} from '../utils/session';
 
 const ZERO:StatsValues={
@@ -34,6 +34,13 @@ class StatsError extends Error{
 
 function jsonError(status:number,field:string,message:string){
  return Response.json({field,message},{status,headers:{'Cache-Control':'no-store'}});
+}
+
+function tooMany(retryAfterSeconds:number){
+ return Response.json(
+  {field:'form',message:'Too many requests. Slow down a little.'},
+  {status:429,headers:{'Cache-Control':'no-store','Retry-After':String(retryAfterSeconds)}},
+ );
 }
 
 /** Returns the row when it belongs to the current period, otherwise null (stale = reset). */
@@ -106,7 +113,7 @@ function parseQuestionId(value:unknown):number|null{
 async function requireUser(request:Request){
  const userId=getSessionUserId(request);
  if(!userId)return{error:jsonError(401,'form','Log in with Google to continue.')};
- const user=await usersModel.findUserById(userId);
+ const user=await getUser(userId);
  if(!user)return{error:jsonError(401,'form','Log in with Google to continue.')};
  return{user};
 }
@@ -138,11 +145,12 @@ export const statsController={
  async start(request:Request){
   const auth=await requireUser(request);
   if('error' in auth)return auth.error;
+  const limit=await rateLimit('stats-start',auth.user.id,60,60);
+  if(!limit.allowed)return tooMany(limit.retryAfterSeconds);
   try{
    await withTransaction(async tx=>{
     await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[]},tx);
-    await statsModel.ensureStatsRow(auth.user.id,'all_time',tx);
-    await statsModel.setCurrentMatchScore(auth.user.id,0,tx);
+    await statsModel.resetCurrentMatchScore(auth.user.id,tx);
    });
    return Response.json({ok:true,currentMatch:{score:0,questionsAttempted:[],correctAnswers:[]}},{headers:{'Cache-Control':'no-store'}});
   }catch(err){
@@ -154,6 +162,8 @@ export const statsController={
  async recordAnswer(request:Request){
   const auth=await requireUser(request);
   if('error' in auth)return auth.error;
+  const limit=await rateLimit('stats-answer',auth.user.id,120,60);
+  if(!limit.allowed)return tooMany(limit.retryAfterSeconds);
 
   let payload:unknown;
   try{payload=await request.json()}
@@ -167,23 +177,29 @@ export const statsController={
    return jsonError(400,'ms',`Send a response time between 0 and ${QUESTION_MS} ms.`);
   }
   const points=pointsFor(body.ms,correct);
+  const knownIds=await getQuestionIds();
 
   try{
    const result=await withTransaction(async tx=>{
-    await statsModel.ensureQuestionStats(auth.user.id,tx);
-    const current=await statsModel.lockQuestionStats(auth.user.id,tx);
+    // Hot path: the current-match row already exists, so this is one locked read.
+    let current=await statsModel.lockQuestionStats(auth.user.id,tx);
+    if(!current){
+     await statsModel.ensureQuestionStats(auth.user.id,tx);
+     current=await statsModel.lockQuestionStats(auth.user.id,tx);
+    }
     if(!current)throw new StatsError(409,'form','No match in progress.');
     if(current.questionsAttempted.includes(questionId)){
      throw new StatsError(409,'questionId','This question was already answered in this match.');
     }
-    await statsModel.ensureStatsRow(auth.user.id,'all_time',tx);
     const attempted=[...current.questionsAttempted,questionId];
     const correctAnswers=correct?[...current.correctAnswers,questionId]:current.correctAnswers;
-    const score=await statsModel.addCurrentMatchScore(auth.user.id,points,tx);
+    // One upsert creates the all_time row if missing and adds the points.
+    const score=await statsModel.ensureAndAddCurrentMatchScore(auth.user.id,points,tx);
     await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:attempted,correctAnswers},tx);
     // Lifetime memory: a correct answer here marks the question as solved, so
     // it will not be served again until the player has solved everything.
-    await questionProgressModel.recordQuestionAnswer(auth.user.id,questionId,correct,tx);
+    // The cached question bank already tells us whether the id exists.
+    await questionProgressModel.recordQuestionAnswer(auth.user.id,questionId,correct,tx,knownIds.has(questionId));
     return{points,currentMatch:{score,questionsAttempted:attempted,correctAnswers}};
    });
    return Response.json({ok:true,...result},{headers:{'Cache-Control':'no-store'}});
@@ -197,6 +213,8 @@ export const statsController={
  async finish(request:Request){
   const auth=await requireUser(request);
   if('error' in auth)return auth.error;
+  const limit=await rateLimit('stats-finish',auth.user.id,60,60);
+  if(!limit.allowed)return tooMany(limit.retryAfterSeconds);
 
   let payload:unknown;
   try{payload=await request.json()}
@@ -206,6 +224,7 @@ export const statsController={
    return jsonError(400,'bestStreak',`Send a whole-number best streak between 0 and ${QUESTIONS_PER_GAME}.`);
   }
   const bestStreak=body.bestStreak;
+  const allBadges=await getBadges();
 
   try{
    const result=await withTransaction(async tx=>{
@@ -241,13 +260,14 @@ export const statsController={
     }
     await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[]},tx);
 
-    const allBadges=await badgesModel.listBadges(tx);
     const earned=allBadges.filter(badge=>meetsBadge(badge,nextAllTime!)).map(badge=>badge.id);
     const newlyUnlocked=await statsModel.unlockAchievements(auth.user.id,earned,tx);
 
     const built=await buildPayload(tx,auth.user.id,now);
     return{...built,newlyUnlocked};
    });
+   // The finished game changed the player's board entries.
+   await invalidateLeaderboard(auth.user.id);
    return Response.json(result,{headers:{'Cache-Control':'no-store'}});
   }catch(err){
    if(err instanceof StatsError)return jsonError(err.status,err.field,err.message);
