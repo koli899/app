@@ -19,7 +19,7 @@ const CHIPS=[['?','bg-lav'],['!','bg-coral'],['⚡','bg-lime']] as const;
 const STEPS:[string,string,string][]=[
  ['01','Tap play','Seven random questions, one at a time.'],
  ['02','Beat the clock','Five seconds each. A fast answer scores 1,000.'],
- ['03','Climb the board','Daily, weekly and all-time ranks update with every blitz.'],
+ ['03','Climb the board','Daily, weekly and all-time ranks update with every rot.'],
 ];
 
 // One orchestrated entrance for the hero and rail, so the page settles instead of
@@ -71,7 +71,7 @@ export default function Home(){
       <span className="block">5 SECONDS <span className="inline-block -rotate-2 rounded-2xl bg-lime px-3 text-night">EACH.</span></span>
      </motion.h1>
      <motion.p variants={rise} className="mt-6 max-w-md text-lg text-ink/70 sm:text-xl">
-      Four answers, one correct. The faster you tap, the more you score — up to {MAX_SCORE.toLocaleString()} a blitz.
+      Four answers, one correct. The faster you tap, the more you score — up to {MAX_SCORE.toLocaleString()} a rot.
      </motion.p>
      <motion.div variants={rise} className="mt-8 flex flex-wrap items-center gap-6">
       <Btn size="xl" onClick={play}><span className="inline-flex items-center gap-3"><Play fill="currentColor"/>PLAY NOW</span></Btn>
@@ -91,7 +91,7 @@ export default function Home(){
        <span className="shrink-0 rounded-full bg-night/10 px-3 py-1 font-display text-sm font-black tabular-nums">{left}</span>
       </div>
       <p className="mt-2 font-display text-4xl font-black leading-none tracking-tight">{theme}</p>
-      <p className="mt-3 text-night/70">Today's theme. One blitz before midnight to lead the board.</p>
+      <p className="mt-3 text-night/70">Today's theme. One rot before midnight to lead the board.</p>
       <Btn tone="white" size="sm" className="mt-4" onClick={play}>Take the challenge</Btn>
      </motion.section>
 
@@ -108,9 +108,9 @@ export default function Home(){
             transition={{type:'spring',stiffness:200,damping:22}} className="flex-1 rounded-t-md bg-lime"/>
           ))}
          </div>
-         <p className="mt-2 text-sm text-ink/50">Last {recent.length} blitz{recent.length===1?'':'es'}</p>
+         <p className="mt-2 text-sm text-ink/50">Last {recent.length} rot{recent.length===1?'':'s'}</p>
         </>}
-       </>:<p className="mt-2 text-ink/60">No games yet. Your first blitz takes 35 seconds.</p>}
+       </>:<p className="mt-2 text-ink/60">No games yet. Your first rot takes 35 seconds.</p>}
       </Card>
      </motion.div>
 
@@ -121,7 +121,7 @@ export default function Home(){
       </div>
       {error?<p className="mt-3 text-ink/60">Couldn't load the leaderboard. Reload to try again.</p>
        :board?board.top.length?<ol className="mt-3 space-y-2">{board.top.slice(0,3).map(e=><BoardRow key={e.userId} e={e} bar={false}/>)}</ol>
-       :<p className="mt-3 text-ink/60">No scores yet today. One blitz gets you on the board.</p>
+       :<p className="mt-3 text-ink/60">No scores yet today. One rot gets you on the board.</p>
        :<p className="mt-3 text-ink/60" aria-busy>Loading…</p>}
      </motion.section>
     </motion.aside>
@@ -142,7 +142,7 @@ export default function Home(){
    </section>
 
    <section className="mt-12">
-    <h2 className="font-display text-2xl font-black">How a blitz works</h2>
+    <h2 className="font-display text-2xl font-black">How BrainRot works</h2>
     <ol className="mt-5 grid gap-5 sm:grid-cols-3">
      {STEPS.map(([n,t,d])=>(
       <li key={n} className="flex gap-4 sm:block">

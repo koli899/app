@@ -1,6 +1,6 @@
 import type {ButtonHTMLAttributes,ReactNode} from 'react';
 import {motion} from 'framer-motion';
-import {Moon,Sun,Volume2,VolumeX,Zap} from 'lucide-react';
+import {Moon,Sun,Volume2,VolumeX} from 'lucide-react';
 import {useGame} from '../store/gameStore';
 import {toggleTheme} from '../utils/theme';
 
@@ -19,9 +19,15 @@ export const Page=({children}:{children:ReactNode})=>(
  <motion.main initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-24}} transition={{duration:.28}} className="mx-auto w-full max-w-5xl px-5 pb-32 pt-6">{children}</motion.main>
 );
 export const Logo=()=>(
- <span className="inline-flex items-center gap-2 font-display text-2xl font-black tracking-tighter">
-  <span className="grid h-10 w-10 -rotate-6 place-items-center rounded-xl border-2 border-ink bg-lime"><Zap size={22} fill="#24251F"/></span>GK BLITZ
+ <span className="inline-flex items-center gap-2.5 font-display text-2xl font-black tracking-tighter">
+  <img src="/brainrot-icon.svg" alt="" aria-hidden width={40} height={40} className="h-10 w-10 shrink-0"/>
+  <span>Brain<span className="text-coral">Rot</span></span>
  </span>
+);
+/** The full brand lockup (badge + wordmark + tagline), for the sign-in screens. */
+export const LogoLockup=({className='h-32 sm:h-36'}:{className?:string})=>(
+ <img src="/brainrot-logo.png" alt="BrainRot — Rapid Fire Quiz" width={720} height={760}
+  className={`w-auto ${className}`}/>
 );
 /** Icon button that flips between light and dark. The icon follows the `.dark`
  *  class through CSS, so it needs no state and can't cause a hydration flash. */

@@ -14,9 +14,9 @@ const RESET:Record<LeaderboardPeriod,string>={
  all_time:'every game counts',
 };
 const EMPTY:Record<LeaderboardPeriod,{title:string;body:string}>={
- daily:{title:'No scores yet today',body:'Be the first on the board. One blitz takes 35 seconds.'},
- weekly:{title:'No scores this week yet',body:'Be the first on the board. One blitz takes 35 seconds.'},
- all_time:{title:'No scores yet',body:'Be the first on the board. One blitz takes 35 seconds.'},
+ daily:{title:'No scores yet today',body:'Be the first on the board. One rot takes 35 seconds.'},
+ weekly:{title:'No scores this week yet',body:'Be the first on the board. One rot takes 35 seconds.'},
+ all_time:{title:'No scores yet',body:'Be the first on the board. One rot takes 35 seconds.'},
 };
 
 const Skeleton=()=>(
