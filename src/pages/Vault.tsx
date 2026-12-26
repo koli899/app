@@ -16,14 +16,16 @@ import CandlesSection from '../features/vault/CandlesSection';
 import LeaderboardSection from '../features/vault/LeaderboardSection';
 import BadgesSection from '../features/vault/BadgesSection';
 import DailySection from '../features/vault/DailySection';
+import MailSection from '../features/vault/MailSection';
 
-type Tab='overview'|'players'|'questions'|'daily'|'candles'|'leaderboard'|'badges';
+type Tab='overview'|'players'|'questions'|'daily'|'mail'|'candles'|'leaderboard'|'badges';
 
 const TABS:[Tab,string][]=[
  ['overview','Overview'],
  ['players','Players'],
  ['questions','Questions'],
  ['daily','Daily'],
+ ['mail','Mail'],
  ['candles','Candles'],
  ['leaderboard','Leaderboard'],
  ['badges','Badges'],
@@ -112,6 +114,7 @@ function VaultAuth(){
     {tab==='players'&&<UsersSection onExpired={onExpired}/>}
     {tab==='questions'&&<QuestionsSection onExpired={onExpired}/>}
     {tab==='daily'&&<DailySection onExpired={onExpired}/>}
+    {tab==='mail'&&<MailSection onExpired={onExpired}/>}
     {tab==='candles'&&<CandlesSection onExpired={onExpired}/>}
     {tab==='leaderboard'&&<LeaderboardSection onExpired={onExpired}/>}
     {tab==='badges'&&<BadgesSection onExpired={onExpired}/>}

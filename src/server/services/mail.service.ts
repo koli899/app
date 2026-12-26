@@ -2,12 +2,14 @@ import nodemailer from 'nodemailer';
 import {vaultConfig} from '../config/vault';
 
 /**
- * Sends the owner's one-time login code.
+ * Sends mail for the owner (login codes) and the morning digest.
  * Providers: Resend (RESEND_API_KEY) or SMTP (SMTP_HOST, ...). When neither is
  * configured the caller decides whether to fall back to a local dev code.
  */
 export type MailProvider='resend'|'smtp'|'none';
-export interface OtpMailResult{sent:boolean;provider:MailProvider;error?:string}
+export interface MailSendResult{sent:boolean;provider:MailProvider;error?:string}
+export type OtpMailResult=MailSendResult;
+export interface MailMessage{subject:string;text:string;html:string}
 
 export function mailProvider():MailProvider{
  if(vaultConfig.resendApiKey)return 'resend';
@@ -35,7 +37,7 @@ function content(code:string,minutes:number){
  return{subject,text,html};
 }
 
-async function sendWithResend(to:string,mail:{subject:string;text:string;html:string}){
+async function sendWithResend(to:string,mail:MailMessage){
  const res=await fetch('https://api.resend.com/emails',{
   method:'POST',
   headers:{Authorization:`Bearer ${vaultConfig.resendApiKey}`,'Content-Type':'application/json'},
@@ -49,7 +51,12 @@ async function sendWithResend(to:string,mail:{subject:string;text:string;html:st
  }
 }
 
-async function sendWithSmtp(to:string,mail:{subject:string;text:string;html:string}){
+async function sendWithSmtp(to:string,mail:MailMessage){
+ // A Resend sender address cannot be used over SMTP, so fall back to the SMTP
+ // account itself when MAIL_FROM is the Resend default.
+ const from=vaultConfig.smtpUser&&vaultConfig.mailFrom.includes('resend.dev')
+  ?`BrainRot <${vaultConfig.smtpUser}>`
+  :vaultConfig.mailFrom;
  const transport=nodemailer.createTransport({
   host:vaultConfig.smtpHost,
   port:vaultConfig.smtpPort,
@@ -60,22 +67,26 @@ async function sendWithSmtp(to:string,mail:{subject:string;text:string;html:stri
   socketTimeout:20_000,
  });
  try{
-  await transport.sendMail({from:vaultConfig.mailFrom,to,subject:mail.subject,text:mail.text,html:mail.html});
+  await transport.sendMail({from,to,subject:mail.subject,text:mail.text,html:mail.html});
  }finally{
   transport.close();
  }
 }
 
-export async function sendVaultOtpEmail(to:string,code:string,minutes:number):Promise<OtpMailResult>{
+/** Sends one message through the configured provider. */
+export async function sendMail(to:string,mail:MailMessage):Promise<MailSendResult>{
  const provider=mailProvider();
  if(provider==='none')return{sent:false,provider};
- const mail=content(code,minutes);
  try{
   if(provider==='resend')await sendWithResend(to,mail);
   else await sendWithSmtp(to,mail);
   return{sent:true,provider};
  }catch(err){
-  console.error(`[vault] ${provider} email failed:`,err instanceof Error?err.message:err);
+  console.error(`[mail] ${provider} email failed:`,err instanceof Error?err.message:err);
   return{sent:false,provider,error:err instanceof Error?err.message:'send failed'};
  }
+}
+
+export async function sendVaultOtpEmail(to:string,code:string,minutes:number):Promise<OtpMailResult>{
+ return sendMail(to,content(code,minutes));
 }

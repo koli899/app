@@ -7,5 +7,6 @@ export * from './badge';
 export * from './candle';
 export * from './daily';
 export * from './leaderboard';
+export * from './mail';
 export * from './question';
 export * from './user';

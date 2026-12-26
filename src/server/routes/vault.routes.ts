@@ -1,6 +1,8 @@
 import {VAULT_API} from '../../utils/vault';
 import {badgesController} from '../controllers/badges.controller';
 import {dailyAdminController} from '../controllers/dailyAdmin.controller';
+import {mailAdminController} from '../controllers/mailAdmin.controller';
+import {unsubscribeController} from '../controllers/unsubscribe.controller';
 import {vaultController} from '../controllers/vault.controller';
 import {vaultAuthController} from '../controllers/vaultAuth.controller';
 import {clearVaultSessionCookie,getVaultSession} from '../utils/adminSession';
@@ -48,6 +50,8 @@ export const vaultRoutes={
   const action=actionOf(request);
   if(action===null)return notFound();
   if(action==='auth/session')return vaultAuthController.session(request);
+  // Public: clicked from an email, so it is authorised by the signed link, not a session.
+  if(action==='unsubscribe')return unsubscribeController.handle(request);
   const parts=segments(action);
   return guarded(request,()=>{
    if(parts.length===0)return notFound();
@@ -60,11 +64,13 @@ export const vaultRoutes={
      case 'leaderboard':return vaultController.listLeaderboard(request);
      case 'badges':return vaultController.listBadges();
       case 'daily-challenges':return dailyAdminController.list();
+      case 'email-campaign':return mailAdminController.get();
      default:return notFound();
     }
    }
    if(parts.length===2&&parts[0]==='users')return vaultController.getUser(request,parts[1]);
     if(parts.length===3&&parts[0]==='daily-challenges'&&parts[2]==='leaderboard')return dailyAdminController.leaderboard(request,parts[1]);
+    if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='log')return mailAdminController.log(request);
    if(parts.length===2&&parts[0]==='questions'){
     const id=parseId(parts[1]);
     return id?vaultController.getQuestion(request,id):notFound();
@@ -91,6 +97,12 @@ export const vaultRoutes={
    }
    if(parts.length===3&&parts[0]==='users'&&parts[2]==='candles')return vaultController.setUserCandles(request,parts[1]);
    if(parts.length===3&&parts[0]==='users'&&parts[2]==='achievements')return vaultController.grantAchievement(request,parts[1]);
+   if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='test')return mailAdminController.test();
+   if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='send')return mailAdminController.sendNow();
+   if(parts.length===3&&parts[0]==='email-campaign'&&parts[1]==='broadcast'&&parts[2]==='test')return mailAdminController.broadcastTest(request);
+   if(parts.length===4&&parts[0]==='email-campaign'&&parts[1]==='broadcast'&&parts[3]==='retry')return mailAdminController.broadcastRetry(request,parts[2]);
+   if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='broadcast')return mailAdminController.broadcastSend(request);
+   if(parts.length===3&&parts[0]==='email-campaign'&&parts[1]==='design'&&parts[2]==='reset')return mailAdminController.resetDesign();
    return notFound();
   });
  },
@@ -119,6 +131,8 @@ export const vaultRoutes={
    }
    if(parts.length===2&&parts[0]==='badges')return badgesController.update(request,parts[1],true);
     if(parts.length===2&&parts[0]==='daily-challenges')return dailyAdminController.save(request,parts[1]);
+    if(parts.length===1&&parts[0]==='email-campaign')return mailAdminController.save(request);
+    if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='design')return mailAdminController.saveDesign(request);
    return notFound();
   });
  },

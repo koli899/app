@@ -1,5 +1,6 @@
 import {VAULT_API} from '../utils/vault';
 import type {CandleState} from '../utils/candles';
+import type {BroadcastInput,BroadcastSummary,DailyEmailSettings} from '../utils/mail';
 
 /** API client for the owner-only control room. Every call sends the OTP session cookie. */
 
@@ -136,6 +137,30 @@ export interface VaultDailyBoardItem{
 
 export interface Paged<T>{items:T[];total:number;page:number;limit:number;pages:number}
 
+export type EmailCampaignInput=Omit<DailyEmailSettings,'lastSentOn'|'lastSentAt'|'lastSentCount'|'updatedAt'>;
+
+export interface VaultEmailLogItem{
+ id:string;userId:string;username:string|null;email:string;status:string;error:string|null;createdAt:string;
+}
+
+export interface VaultMailDesign{html:string;css:string;updatedAt:string|null}
+
+export interface VaultEmailCampaign{
+ settings:DailyEmailSettings;
+ recipients:number;
+ sentToday:number;
+ failedToday:number;
+ provider:'resend'|'smtp'|'none';
+ latestSend:{sendDate:string;createdAt:string}|null;
+ log:VaultEmailLogItem[];
+ broadcasts:BroadcastSummary[];
+ template:VaultMailDesign;
+}
+
+export interface VaultEmailSendResult{status:string;sent:number;failed:number;total:number}
+export interface VaultBroadcastResult{id:string;sent:number;failed:number;total:number}
+export type VaultBroadcastInput=BroadcastInput;
+
 /* ---------------- API ---------------- */
 
 export const vaultApi={
@@ -192,4 +217,20 @@ export const vaultApi={
  createBadge:(payload:VaultBadgeInput)=>request<{badge:VaultBadge}>('/badges',body('POST',payload)),
  updateBadge:(id:string,payload:Partial<VaultBadgeInput>)=>request<{badge:VaultBadge}>(`/badges/${encodeURIComponent(id)}`,body('PATCH',payload)),
  deleteBadge:(id:string)=>request<{ok:true}>(`/badges/${encodeURIComponent(id)}`,{method:'DELETE'}),
+
+ /* Morning digest email */
+ emailCampaign:()=>request<VaultEmailCampaign>('/email-campaign'),
+ saveEmailCampaign:(payload:EmailCampaignInput)=>request<VaultEmailCampaign>('/email-campaign',body('PUT',payload)),
+ sendEmailCampaignTest:()=>request<{ok:true;to:string}>('/email-campaign/test',body('POST',{})),
+ sendEmailCampaignNow:()=>request<VaultEmailSendResult>('/email-campaign/send',body('POST',{})),
+ emailCampaignLog:(limit=25)=>request<{items:VaultEmailLogItem[]}>(`/email-campaign/log${query({limit})}`),
+
+ /* One-off broadcast */
+ sendBroadcastTest:(payload:VaultBroadcastInput)=>request<{ok:true;to:string}>('/email-campaign/broadcast/test',body('POST',payload)),
+ sendBroadcast:(payload:VaultBroadcastInput)=>request<VaultBroadcastResult>('/email-campaign/broadcast',body('POST',payload)),
+ retryBroadcast:(id:string)=>request<VaultBroadcastResult>(`/email-campaign/broadcast/${encodeURIComponent(id)}/retry`,body('POST',{})),
+
+ /* Shared mail design (HTML + CSS) */
+ saveMailDesign:(payload:{html:string;css:string})=>request<{template:VaultMailDesign}>('/email-campaign/design',body('PUT',payload)),
+ resetMailDesign:()=>request<{template:VaultMailDesign}>('/email-campaign/design/reset',body('POST',{})),
 };

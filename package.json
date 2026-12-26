@@ -13,7 +13,8 @@
     "db:seed": "tsx src/server/db/seed/index.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "cron:candles": "tsx src/server/jobs/candleRefill.run.ts"
+    "cron:candles": "tsx src/server/jobs/candleRefill.run.ts",
+    "cron:daily-email": "tsx src/server/jobs/dailyEmail.run.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.172.1",
