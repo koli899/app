@@ -1,6 +1,8 @@
 import {Btn,Card,Page} from '../components/ui';
 import {BADGES} from '../features/achievements/badges';
+import {useAsync} from '../hooks/useAsync';
 import {usePlay} from '../hooks/usePlay';
+import {badgesApi} from '../services/badges';
 import {useAuth} from '../store/authStore';
 import {loadStats} from '../utils/storage';
 
@@ -10,6 +12,9 @@ export default function Profile(){
  const play=usePlay();
  const {user,logOut}=useAuth();
  const s=loadStats();
+ // Badges come from the server (admin-managed). Until they load, show the built-in list.
+ const {data:serverBadges}=useAsync(badgesApi.getBadges);
+ const achievements=serverBadges??BADGES.map(b=>({id:b.id,emoji:b.emoji,name:b.name,description:b.desc,unlocked:b.test(s)}));
  const acc=s.answered?Math.round(s.correct/s.answered*100):0,avg=s.games?Math.round(s.totalScore/s.games):0;
  const tiles=[['Games played',`${s.games}`],['Highest score',s.best.toLocaleString()],['Average score',avg.toLocaleString()],['Accuracy',`${acc}%`],['Best streak',`${s.bestStreak}`],['Perfect 7s',`${s.perfects}`]];
  return(
@@ -21,11 +26,12 @@ export default function Profile(){
    </div>
    <h2 className="mt-10 font-display text-3xl font-black">Achievements</h2>
    <ul className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-    {BADGES.map(b=>{const on=b.test(s);return(
-     <li key={b.id} className={`flex items-center gap-4 rounded-3xl p-4 ${on?'bg-white':'bg-ink/5 opacity-60'}`}>
-      <span className={`grid h-14 w-14 place-items-center rounded-2xl text-3xl ${on?'bg-lime':'bg-ink/10 grayscale'}`}>{b.emoji}</span>
-      <span><span className="block font-bold">{b.name}</span><span className="text-sm text-ink/70">{on?b.desc:`Locked: ${b.desc}`}</span></span>
-     </li>);})}
+    {achievements.map(b=>(
+     <li key={b.id} className={`flex items-center gap-4 rounded-3xl p-4 ${b.unlocked?'bg-white':'bg-ink/5 opacity-60'}`}>
+      <span className={`grid h-14 w-14 place-items-center rounded-2xl text-3xl ${b.unlocked?'bg-lime':'bg-ink/10 grayscale'}`}>{b.emoji}</span>
+      <span><span className="block font-bold">{b.name}</span><span className="text-sm text-ink/70">{b.unlocked?b.description:`Locked: ${b.description}`}</span></span>
+     </li>
+    ))}
    </ul>
   </Page>
  );

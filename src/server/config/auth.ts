@@ -13,6 +13,8 @@ export const authConfig={
  googleClientSecret:read('GOOGLE_CLIENT_SECRET'),
  googleRedirectUri:read('GOOGLE_REDIRECT_URI')||'http://localhost:3000/api/auth/callback/google',
  sessionSecret:read('SESSION_SECRET'),
+ // Required for badge create/update/delete (see /api/badges). Sent as x-admin-key.
+ adminApiKey:read('ADMIN_API_KEY'),
 };
 
 /** True when every setting needed for Google sign-in is present. */
