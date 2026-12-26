@@ -2,12 +2,12 @@ import type {Question} from '../db/schema';
 import type {Difficulty} from '../models/questions.model';
 import * as progressModel from '../models/question-progress.model';
 import {getQuestionBank,getUser} from '../services/cache.service';
+import {publicQuestion,shuffle} from '../services/questions.service';
 import {getSessionUserId} from '../utils/session';
 
 /** Biggest random batch a caller may ask for in one request. */
 export const QUESTIONS_MAX_COUNT=50;
 const DIFFICULTIES:ReadonlySet<string>=new Set<Difficulty>(['easy','medium','hard']);
-const OPTION_KEYS=['a','b','c','d'];
 
 function jsonError(status:number,field:string,message:string){
  return Response.json({field,message},{status,headers:{'Cache-Control':'no-store'}});
@@ -15,53 +15,6 @@ function jsonError(status:number,field:string,message:string){
 
 function jsonData(data:unknown,status=200){
  return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-}
-
-/** Fisher-Yates, so the correct answer is not always option "a". */
-function shuffle<T>(items:T[]):T[]{
- const out=[...items];
- for(let i=out.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [out[i],out[j]]=[out[j],out[i]];
- }
- return out;
-}
-
-/**
- * The table stores one correct answer plus three wrong ones. The UI wants four
- * lettered options with the correct key, so the order is shuffled here and the
- * correct answer is mapped to whichever letter it landed on.
- */
-function buildOptions(row:Question){
- const ordered=shuffle([row.correctAnswer,...row.incorrectAnswers]);
- const options:Record<string,string>={};
- let correct=OPTION_KEYS[0];
- ordered.forEach((text,index)=>{
-  const key=OPTION_KEYS[index];
-  options[key]=text;
-  if(text===row.correctAnswer)correct=key;
- });
- return{options,correct};
-}
-
-function publicQuestion(row:Question,withImages:boolean){
- const{options,correct}=buildOptions(row);
- const item:Record<string,unknown>={
-  id:String(row.id),
-  question:row.question.text,
-  category:row.category,
-  difficulty:row.difficulty,
-  options,
-  correct,
-  explanation:row.explanation,
-  hasImage:!!row.image,
- };
- // The base64 image is only sent when asked for: it keeps the plain list light.
- if(withImages){
-  item.image=row.image;
-  item.imageAlt=row.imageAlt;
- }
- return item;
 }
 
 function truthy(value:string|null){

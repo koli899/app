@@ -11,17 +11,17 @@ function sign(payload:string){
  return createHmac('sha256',authConfig.sessionSecret).update(payload).digest('base64url');
 }
 
-function isSecure(request:Request){
+export function isSecure(request:Request){
  const forwarded=request.headers.get('x-forwarded-proto');
  if(forwarded)return forwarded.split(',')[0].trim()==='https';
  return new URL(request.url).protocol==='https:';
 }
 
-function serializeCookie(request:Request,name:string,value:string,maxAge:number){
- return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure(request)?'; Secure':''}`;
+export function serializeCookie(request:Request,name:string,value:string,maxAge:number,sameSite:'Lax'|'Strict'='Lax'){
+ return `${name}=${value}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAge}${isSecure(request)?'; Secure':''}`;
 }
 
-function readCookie(request:Request,name:string){
+export function readCookie(request:Request,name:string){
  const header=request.headers.get('cookie');
  if(!header)return null;
  for(const part of header.split(';')){

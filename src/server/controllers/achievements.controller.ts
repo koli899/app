@@ -38,7 +38,7 @@ async function sessionUserId(request:Request):Promise<string|null>{
  * - Admins may pass ?userId=<uuid> to read another player's.
  */
 async function readTarget(request:Request){
- const admin=isAdminRequest(request);
+ const admin=await isAdminRequest(request);
  const own=await sessionUserId(request);
  const query=new URL(request.url).searchParams.get('userId')?.trim()??'';
  if(query){
@@ -106,7 +106,7 @@ export const achievementsController={
 
  /** POST /api/achievements — admin grants a badge to a player. */
  async create(request:Request){
-  if(!isAdminRequest(request))return adminDenied();
+  if(!(await isAdminRequest(request)))return adminDenied();
   const parsed=await parseBody(request);
   if(parsed.error)return parsed.error;
   const source=parsed.body!;
@@ -132,7 +132,7 @@ export const achievementsController={
 
  /** PATCH|PUT /api/achievements/:userId/:badgeId — admin changes the unlock date. */
  async update(request:Request,userId:string,badgeId:string){
-  if(!isAdminRequest(request))return adminDenied();
+  if(!(await isAdminRequest(request)))return adminDenied();
   if(!UUID_RE.test(userId))return jsonError(400,'userId','Send a valid user id.');
   if(!BADGE_ID_RE.test(badgeId))return jsonError(400,'badgeId','Send a valid badge id.');
   const parsed=await parseBody(request);
@@ -152,7 +152,7 @@ export const achievementsController={
 
  /** DELETE /api/achievements/:userId/:badgeId — admin revokes an achievement. */
  async remove(request:Request,userId:string,badgeId:string){
-  if(!isAdminRequest(request))return adminDenied();
+  if(!(await isAdminRequest(request)))return adminDenied();
   if(!UUID_RE.test(userId))return jsonError(400,'userId','Send a valid user id.');
   if(!BADGE_ID_RE.test(badgeId))return jsonError(400,'badgeId','Send a valid badge id.');
   try{
@@ -165,3 +165,4 @@ export const achievementsController={
   }
  },
 };
+

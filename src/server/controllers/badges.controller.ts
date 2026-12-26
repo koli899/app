@@ -25,7 +25,7 @@ function jsonData(data:unknown,status=200){
 
 /** Read methods: any signed-in player, or an admin key (unlocked flags need a player). */
 async function viewer(request:Request){
- const admin=isAdminRequest(request);
+ const admin=await isAdminRequest(request);
  const userId=getSessionUserId(request);
  if(userId){
   const user=await getUser(userId);
@@ -143,7 +143,7 @@ export const badgesController={
 
  /** POST /api/badges — admin creates a badge. */
  async create(request:Request){
-  if(!isAdminRequest(request))return adminDenied();
+  if(!(await isAdminRequest(request)))return adminDenied();
   const parsed=await parseBody(request);
   if(parsed.error)return parsed.error;
   const source=parsed.body!;
@@ -164,7 +164,7 @@ export const badgesController={
 
  /** PATCH|PUT /api/badges/:id — admin updates a badge. */
  async update(request:Request,id:string,replace:boolean){
-  if(!isAdminRequest(request))return adminDenied();
+  if(!(await isAdminRequest(request)))return adminDenied();
   const parsed=await parseBody(request);
   if(parsed.error)return parsed.error;
   const source=parsed.body!;
@@ -188,7 +188,7 @@ export const badgesController={
 
  /** DELETE /api/badges/:id — admin deletes a badge (its unlocks are removed too). */
  async remove(request:Request,id:string){
-  if(!isAdminRequest(request))return adminDenied();
+  if(!(await isAdminRequest(request)))return adminDenied();
   try{
    const deleted=await badgesModel.deleteBadge(id);
    if(!deleted)return jsonError(404,'form','That badge does not exist.');
@@ -200,3 +200,4 @@ export const badgesController={
   }
  },
 };
+

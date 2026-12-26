@@ -11,6 +11,7 @@ import Arena from '../components/Arena';
 import QuestionImage from '../components/QuestionImage';
 import {useCandles} from '../features/candles/useCandles';
 import {formatCandleCountdown} from '../utils/candles';
+import {DAILY_PATH,DAILY_RESULTS_PATH} from '../utils/daily';
 
 const C=2*Math.PI*54;
 
@@ -36,10 +37,10 @@ const WRONG_LINES=['Not quite','Not this one','So close','Missed it','Nope'];
 const TIMEOUT_LINES=["Time's up",'Too slow','Out of time','Tick tock'];
 const pick=(lines:string[])=>lines[Math.floor(Math.random()*lines.length)];
 
-export default function Game(){
+export default function Game({daily=false}:{daily?:boolean}={}){
  const nav=useNavigate();
  const present=useIsPresent();
- const {status,error,questions,index,answers,score,streak,start,answer,next}=useGame();
+ const {status,error,questions,index,answers,score,streak,start,startDaily,answer,next}=useGame();
  const q=questions[index],a=answers[index];
  const {elapsed,read}=useQuestionTimer(status==='playing'&&!!q&&!a,q?.id??'',()=>submit(null));
  // Held stable for as long as the current answer is on screen.
@@ -48,7 +49,7 @@ export default function Game(){
   if(a.correct)return `${pick(CORRECT_LINES)} +${a.points}`;
   return pick(a.choice?WRONG_LINES:TIMEOUT_LINES);
  },[a]);
- useEffect(()=>{if(status==='idle')start()},[]);
+ useEffect(()=>{if(status==='idle')(daily?startDaily():start())},[]);
  useEffect(()=>{if(!a)return;const t=setTimeout(next,1700);return()=>clearTimeout(t)},[a,next]);
 
  const submit=(choice:string|null)=>{
@@ -57,10 +58,13 @@ export default function Game(){
   r.correct?sfx.right():sfx.wrong();
  };
 
- if(status==='done')return present?<Navigate to="/results" replace/>:null;
+ if(status==='done')return present?<Navigate to={daily?DAILY_RESULTS_PATH:'/results'} replace/>:null;
  if(status==='error'){
-  if(error==='no-candles')return<Page><Arena/><OutOfCandles onBack={()=>nav({to:'/'})} onRetry={()=>start()}/></Page>;
-  return<Page><Arena/><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Back home</Btn></Notice></Page>;
+  if(daily&&error==='daily-unavailable')return<Page><Arena/><Notice emoji="🗓️" title="No challenge today" body="There's no daily challenge ready right now. Check back later."><Btn size="sm" onClick={()=>nav({to:DAILY_PATH})}>Back to daily</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Home</Btn></Notice></Page>;
+  if(daily&&error==='daily-played')return<Page><Arena/><Notice emoji="✅" title="Already played" body="You've used today's attempt. Come back after midnight for a new one."><Btn size="sm" onClick={()=>nav({to:DAILY_PATH})}>See today's board</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Home</Btn></Notice></Page>;
+  if(!daily&&error==='no-candles')return<Page><Arena/><OutOfCandles onBack={()=>nav({to:'/'})} onRetry={()=>start()}/></Page>;
+  const retry=daily?startDaily:start;
+  return<Page><Arena/><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>retry()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:daily?DAILY_PATH:'/'})}>Back {daily?'to daily':'home'}</Btn></Notice></Page>;
  }
  if(!q)return<Page><Arena/><p className="py-32 text-center font-display text-3xl font-black">Shuffling questions…</p></Page>;
 
@@ -69,7 +73,7 @@ export default function Game(){
   <Page>
    <Arena hot={hot}/>
    <div className="flex items-center justify-between gap-3">
-    <Link to="/" aria-label="Quit game" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow"><X/></Link>
+    <Link to={daily?DAILY_PATH:'/'} aria-label="Quit game" className="grid h-12 w-12 place-items-center rounded-full bg-white shadow"><X/></Link>
     <p className="font-display text-2xl font-black tabular-nums">{String(index+1).padStart(2,'0')} <span className="text-ink/40">/ {String(questions.length).padStart(2,'0')}</span></p>
     <MuteBtn/>
    </div>

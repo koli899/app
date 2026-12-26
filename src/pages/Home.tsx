@@ -10,10 +10,12 @@ import {BoardRow} from '../features/leaderboard/BoardRow';
 import {Count} from '../animations';
 import {useAsync} from '../hooks/useAsync';
 import {leaderboardApi} from '../services/leaderboard';
+import {dailyApi} from '../services/daily';
 import {usePlay} from '../hooks/usePlay';
 import {useAuth} from '../store/authStore';
 import {loadStats} from '../utils/storage';
 import {MAX_SCORE} from '../utils/scoring';
+import {DAILY_PATH} from '../utils/daily';
 
 const THEMES=['Science','Geography','History','Sports','Technology','Business','General Knowledge'];
 const TICKER=['Science','Geography','History','Sports','Technology','Business','General Knowledge','Movies','Music','Food','Animals','Mythology'];
@@ -51,8 +53,12 @@ export default function Home(){
  const user=useAuth(s=>s.user);
  const s=loadStats();
  const {data:board,error}=useAsync(()=>leaderboardApi.get('daily'));
+ const {data:daily}=useAsync(()=>dailyApi.get());
  const left=useMidnight();
  const theme=THEMES[Math.floor(Date.now()/864e5)%THEMES.length];
+ const dailyReady=!!daily?.available;
+ const dailyTheme=dailyReady?daily!.challenge!.theme:theme;
+ const dailyPlayed=!!daily?.attempt?.completed;
  const played=s.games>0;
  const acc=s.answered?Math.round(s.correct/s.answered*100):0;
  const recent=[...s.recent].slice(0,6).reverse();
@@ -96,9 +102,15 @@ export default function Home(){
        <h2 className="font-display text-xl font-extrabold">Daily challenge</h2>
        <span className="shrink-0 rounded-full bg-night/10 px-3 py-1 font-display text-sm font-black tabular-nums">{left}</span>
       </div>
-      <p className="mt-2 font-display text-4xl font-black leading-none tracking-tight">{theme}</p>
-      <p className="mt-3 text-night/70">Today's theme. One rot before midnight to lead the board.</p>
-      <Btn tone="white" size="sm" className="mt-4" onClick={play}>Take the challenge</Btn>
+      <p className="mt-2 font-display text-4xl font-black leading-none tracking-tight">{dailyReady?dailyTheme:'No challenge today'}</p>
+      <p className="mt-3 text-night/70">
+       {dailyReady
+        ?(dailyPlayed?'You\'ve played today. See where you landed on the board.':'Same seven questions for everyone. One attempt before midnight.')
+        :'The daily challenge opens once a theme is set. Check back soon.'}
+      </p>
+      {dailyReady
+       ?<Link to={DAILY_PATH}><Btn tone="white" size="sm" className="mt-4">{dailyPlayed?'See the board':'Take the challenge'}</Btn></Link>
+       :<Btn tone="white" size="sm" className="mt-4" disabled>Not ready yet</Btn>}
      </motion.section>
 
      <motion.div variants={rise}>

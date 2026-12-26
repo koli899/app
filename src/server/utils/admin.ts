@@ -1,7 +1,12 @@
 import {timingSafeEqual} from 'node:crypto';
 import {authConfig} from '../config/auth';
+import {getVaultSession} from './adminSession';
 
-/** Admin requests are keyed by ADMIN_API_KEY (x-admin-key header or Bearer token). */
+/**
+ * Admin requests are accepted from either:
+ * - the owner's OTP session cookie (the control room), or
+ * - ADMIN_API_KEY (x-admin-key header or Bearer token) for API/CI access.
+ */
 
 function adminKeyFrom(request:Request){
  const header=request.headers.get('x-admin-key')?.trim();
@@ -17,7 +22,8 @@ function timingSafeText(a:string,b:string){
 
 let warnedMissingKey=false;
 
-export function isAdminRequest(request:Request){
+export async function isAdminRequest(request:Request){
+ if(await getVaultSession(request))return true;
  const key=authConfig.adminApiKey;
  if(!key){
   if(!warnedMissingKey){
