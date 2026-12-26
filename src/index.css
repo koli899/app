@@ -33,8 +33,13 @@
   color-scheme:dark;
 }
 
-html,body{background:var(--c-cream);color:var(--c-ink);font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}
+/* Background lives on <html> only. If <body> also painted it, body's box would
+   cover the fixed, negative-z backdrop layers (Blobs / Arena) that sit behind
+   the content. */
+html{background:var(--c-cream)}
+body{color:var(--c-ink);font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}
 body{transition:background-color .35s ease,color .35s ease}
+html{transition:background-color .35s ease}
 
 @keyframes drift{50%{transform:translate(34px,-26px) rotate(10deg)}}
 .drift{animation:drift 14s ease-in-out infinite}
