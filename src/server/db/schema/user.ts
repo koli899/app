@@ -1,6 +1,7 @@
 import {relations,sql} from 'drizzle-orm';
 import {index,integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
 import {badges} from './badge';
+import {questions} from './question';
 
 /**
  * Per-user stats buckets:
@@ -90,10 +91,33 @@ export const userQuestionStats=pgTable('user_question_stats',{
  primaryKey({columns:[t.userId],name:'user_question_stats_pk'}),
 ]);
 
+/**
+ * Lifetime per-question progress: one row per user per question.
+ * - `attempts` counts every time the player answered this question.
+ * - `correctCount` counts how many of those were correct; a question counts as
+ *   "solved" once correctCount > 0.
+ * - `solvedAt` remembers the first correct answer.
+ *
+ * The game reads this so it does not serve a question again after the player
+ * has already answered it correctly, until every question has been solved.
+ */
+export const userQuestionProgress=pgTable('user_question_progress',{
+ userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ questionId:integer('question_id').notNull().references(()=>questions.id,{onDelete:'cascade'}),
+ attempts:integer('attempts').notNull().default(0),
+ correctCount:integer('correct_count').notNull().default(0),
+ solvedAt:timestamp('solved_at',{withTimezone:true}),
+ lastAnsweredAt:timestamp('last_answered_at',{withTimezone:true}).notNull().defaultNow(),
+},(t)=>[
+ // One progress row per user per question.
+ primaryKey({columns:[t.userId,t.questionId],name:'user_question_progress_pk'}),
+]);
+
 export const usersRelations=relations(users,({many,one})=>({
  stats:many(userStats),
  achievements:many(userAchievements),
  questionStats:one(userQuestionStats),
+ questionProgress:many(userQuestionProgress),
 }));
 
 export const userStatsRelations=relations(userStats,({one})=>({
@@ -109,6 +133,11 @@ export const userQuestionStatsRelations=relations(userQuestionStats,({one})=>({
  user:one(users,{fields:[userQuestionStats.userId],references:[users.id]}),
 }));
 
+export const userQuestionProgressRelations=relations(userQuestionProgress,({one})=>({
+ user:one(users,{fields:[userQuestionProgress.userId],references:[users.id]}),
+ question:one(questions,{fields:[userQuestionProgress.questionId],references:[questions.id]}),
+}));
+
 export type User=typeof users.$inferSelect;
 export type NewUser=typeof users.$inferInsert;
 export type UserStats=typeof userStats.$inferSelect;
@@ -117,3 +146,5 @@ export type UserAchievement=typeof userAchievements.$inferSelect;
 export type NewUserAchievement=typeof userAchievements.$inferInsert;
 export type UserQuestionStats=typeof userQuestionStats.$inferSelect;
 export type NewUserQuestionStats=typeof userQuestionStats.$inferInsert;
+export type UserQuestionProgress=typeof userQuestionProgress.$inferSelect;
+export type NewUserQuestionProgress=typeof userQuestionProgress.$inferInsert;
