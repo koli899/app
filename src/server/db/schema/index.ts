@@ -3,6 +3,7 @@
  * One file per entity; re-export everything from here.
  */
 export * from './badge';
+export * from './candle';
 export * from './leaderboard';
 export * from './question';
 export * from './user';

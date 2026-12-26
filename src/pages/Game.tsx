@@ -9,8 +9,25 @@ import {sfx} from '../utils/sound';
 import {Btn,MuteBtn,Notice,Page} from '../components/ui';
 import Arena from '../components/Arena';
 import QuestionImage from '../components/QuestionImage';
+import {useCandles} from '../features/candles/useCandles';
+import {formatCandleCountdown} from '../utils/candles';
 
 const C=2*Math.PI*54;
+
+/** Shown when the server refuses to start a match because all candles are charging. */
+function OutOfCandles({onBack,onRetry}:{onBack:()=>void;onRetry:()=>void}){
+ const view=useCandles();
+ const left=view.remaining;
+ const body=left!==null
+  ?`Next candle in ${formatCandleCountdown(left)}. Come back then for another rot.`
+  :'All three candles are charging. Come back in a few minutes.';
+ return(
+  <Notice emoji="🕯️" title="Out of candles" body={body}>
+   {view.candles!==null&&view.candles>0&&<Btn size="sm" onClick={onRetry}>Try again</Btn>}
+   <Btn size="sm" tone="white" onClick={onBack}>Back home</Btn>
+  </Notice>
+ );
+}
 
 // The feedback line is flavoured, so a round does not read the same way every
 // time. One line is picked per answer and held while it is on screen.
@@ -22,7 +39,7 @@ const pick=(lines:string[])=>lines[Math.floor(Math.random()*lines.length)];
 export default function Game(){
  const nav=useNavigate();
  const present=useIsPresent();
- const {status,questions,index,answers,score,streak,start,answer,next}=useGame();
+ const {status,error,questions,index,answers,score,streak,start,answer,next}=useGame();
  const q=questions[index],a=answers[index];
  const {elapsed,read}=useQuestionTimer(status==='playing'&&!!q&&!a,q?.id??'',()=>submit(null));
  // Held stable for as long as the current answer is on screen.
@@ -41,7 +58,10 @@ export default function Game(){
  };
 
  if(status==='done')return present?<Navigate to="/results" replace/>:null;
- if(status==='error')return<Page><Arena/><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Back home</Btn></Notice></Page>;
+ if(status==='error'){
+  if(error==='no-candles')return<Page><Arena/><OutOfCandles onBack={()=>nav({to:'/'})} onRetry={()=>start()}/></Page>;
+  return<Page><Arena/><Notice emoji="📡" title="Couldn't load questions" body="Check your connection, then try again."><Btn size="sm" onClick={()=>start()}>Retry</Btn><Btn size="sm" tone="white" onClick={()=>nav({to:'/'})}>Back home</Btn></Notice></Page>;
+ }
  if(!q)return<Page><Arena/><p className="py-32 text-center font-display text-3xl font-black">Shuffling questions…</p></Page>;
 
  const left=Math.max(0,(QUESTION_MS-elapsed)/1000),hot=left<2&&!a;

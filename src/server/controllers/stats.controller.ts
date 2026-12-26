@@ -1,11 +1,14 @@
 import {QUESTIONS_PER_GAME,QUESTION_MS,pointsFor} from '../../utils/scoring';
+import {CANDLE_REFILL_SECONDS,type CandleState} from '../../utils/candles';
 import {db,withTransaction} from '../db';
 import type {DbClient} from '../db';
 import type {Badge,UserStats} from '../db/schema';
+import {ensureCandleCron} from '../jobs/candleRefill.job';
 import * as questionProgressModel from '../models/question-progress.model';
 import * as statsModel from '../models/stats.model';
 import type {StatsValues} from '../models/stats.model';
 import {getBadges,getQuestionIds,getUser,invalidateLeaderboard} from '../services/cache.service';
+import {consumeCandle,getCandleState,outOfCandlesMessage} from '../services/candles.service';
 import {PERIODS,periodStart,type StatsPeriod} from '../utils/period';
 import {rateLimit} from '../utils/rateLimit';
 import {getSessionUserId} from '../utils/session';
@@ -31,6 +34,14 @@ function meetsBadge(badge:Badge,stats:StatsValues):boolean{
 class StatsError extends Error{
  constructor(public status:number,public field:string,message:string){super(message)}
 }
+
+/** Thrown inside the start transaction when no candle is left; carries the state for a 409 response. */
+class NoCandlesError extends Error{
+ constructor(public state:CandleState){super(outOfCandlesMessage(state))}
+}
+
+/** Reloading/retrying a match within this window is treated as the same game and does not burn another candle. */
+const MATCH_RESUME_WINDOW_MS=5*60*1000;
 
 function jsonError(status:number,field:string,message:string){
  return Response.json({field,message},{status,headers:{'Cache-Control':'no-store'}});
@@ -143,17 +154,46 @@ export const statsController={
  },
 
  async start(request:Request){
+  // The candle refill cron boots with the first API touch and keeps running in the background.
+  ensureCandleCron();
   const auth=await requireUser(request);
   if('error' in auth)return auth.error;
   const limit=await rateLimit('stats-start',auth.user.id,60,60);
   if(!limit.allowed)return tooMany(limit.retryAfterSeconds);
   try{
-   await withTransaction(async tx=>{
-    await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[]},tx);
+   const result=await withTransaction(async tx=>{
+    const now=new Date();
+    const current=await statsModel.lockQuestionStats(auth.user.id,tx);
+    // One game = one candle. A recent unfinished match (reload/retry) is the
+    // same game and resumes with its original start time; a finished match
+    // clears matchStartedAt, so "Play again" always burns a candle.
+    const startedAt=current?.matchStartedAt??null;
+    const resuming=!!startedAt&&now.getTime()-startedAt.getTime()<MATCH_RESUME_WINDOW_MS;
+    let candles:CandleState;
+    if(resuming){
+     candles=await getCandleState(auth.user.id,tx,now);
+    }else{
+     const consumed=await consumeCandle(auth.user.id,tx,now);
+     if(!consumed.ok)throw new NoCandlesError(consumed.state);
+     candles=consumed.state;
+    }
+    await statsModel.saveQuestionStats(
+     auth.user.id,
+     {questionsAttempted:[],correctAnswers:[],matchStartedAt:resuming?startedAt:now},
+     tx,
+    );
     await statsModel.resetCurrentMatchScore(auth.user.id,tx);
+    return{ok:true,currentMatch:{score:0,questionsAttempted:[],correctAnswers:[]},candles};
    });
-   return Response.json({ok:true,currentMatch:{score:0,questionsAttempted:[],correctAnswers:[]}},{headers:{'Cache-Control':'no-store'}});
+   return Response.json(result,{headers:{'Cache-Control':'no-store'}});
   }catch(err){
+   if(err instanceof NoCandlesError){
+    const seconds=err.state.secondsToNext??CANDLE_REFILL_SECONDS;
+    return Response.json(
+     {field:'candles',code:'NO_CANDLES',message:outOfCandlesMessage(err.state),candles:err.state},
+     {status:409,headers:{'Cache-Control':'no-store','Retry-After':String(seconds)}},
+    );
+   }
    logError('could not start match',err);
    return jsonError(500,'form','Could not start the match. Try again.');
   }
@@ -258,7 +298,7 @@ export const statsController={
      await statsModel.saveStatsRow(auth.user.id,period,values,tx);
      if(period==='all_time')nextAllTime=values;
     }
-    await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[]},tx);
+    await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[],matchStartedAt:null},tx);
 
     const earned=allBadges.filter(badge=>meetsBadge(badge,nextAllTime!)).map(badge=>badge.id);
     const newlyUnlocked=await statsModel.unlockAchievements(auth.user.id,earned,tx);

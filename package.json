@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/server/db/seed/index.ts",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "cron:candles": "tsx src/server/jobs/candleRefill.run.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.172.1",

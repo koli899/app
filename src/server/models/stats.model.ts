@@ -90,12 +90,17 @@ export async function lockQuestionStats(userId:string,tx:Transaction):Promise<Us
 
 export async function saveQuestionStats(
  userId:string,
- data:{questionsAttempted:number[];correctAnswers:number[]},
+ data:{questionsAttempted:number[];correctAnswers:number[];matchStartedAt?:Date|null},
  tx:Transaction,
 ){
  const updatedAt=new Date();
- await tx.insert(userQuestionStats).values({userId,...data,updatedAt})
-  .onConflictDoUpdate({target:userQuestionStats.userId,set:{...data,updatedAt}});
+ const {matchStartedAt,...match}=data;
+ await tx.insert(userQuestionStats).values({userId,...match,matchStartedAt:matchStartedAt??null,updatedAt})
+  .onConflictDoUpdate({
+   target:userQuestionStats.userId,
+   // Only touch matchStartedAt when the caller passes it, so live answers keep the start timestamp.
+   set:{...match,updatedAt,...(matchStartedAt!==undefined?{matchStartedAt}:{})},
+  });
 }
 
 export async function listAchievements(userId:string,client:DbClient=db):Promise<string[]>{

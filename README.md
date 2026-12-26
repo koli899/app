@@ -39,6 +39,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/app
 | `npm run db:migrate` | Apply generated migrations |
 | `npm run db:push` | Push schema straight to the database (dev) |
 | `npm run db:studio` | Open Drizzle Studio |
+| `npm run cron:candles` | Run one candle refill pass (for an external scheduler) |
 
 ## Project structure (MVC)
 
@@ -70,6 +71,13 @@ src/
 Request flow: `src/routes/api/*` (TanStack server route) → `src/server/routes/*` → `src/server/controllers/*` → `src/server/models/*` → `src/server/db/*`.
 
 Health check: `GET /api/health` → `{"status":"ok","database":"connected"}` (503 if PostgreSQL is down).
+
+## Candles (energy)
+
+- Every player has **3 candles**. Starting a game (`POST /api/stats/start`) burns one candle; each missing candle recharges after **15 minutes**, one at a time.
+- `GET /api/candles` returns `{candles, max, refillSeconds, nextRefillAt, secondsToNext}`. Starting with 0 candles returns `409` with `code: "NO_CANDLES"`, the candle state and a `Retry-After` header.
+- Reloading/retrying an unfinished match within 5 minutes resumes the same game and does not burn a second candle.
+- Refill is computed lazily on every read/start (so a late cron never blocks a player), and the in-process cron (`src/server/jobs/candleRefill.job.ts`) bulk-refills due rows every 60s in one idempotent SQL statement. `npm run cron:candles` runs the same pass once for hosts with an external scheduler; `CANDLE_CRON_INTERVAL_MS` overrides the interval.
 
 ## Notes
 

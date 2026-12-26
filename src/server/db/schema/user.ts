@@ -85,6 +85,8 @@ export const userQuestionStats=pgTable('user_question_stats',{
  userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
  questionsAttempted:integer('questions_attempted').array().notNull().default([]),
  correctAnswers:integer('correct_answers').array().notNull().default([]),
+ /** Set when a match starts, cleared on finish; a recent start is resumed without burning a second candle. */
+ matchStartedAt:timestamp('match_started_at',{withTimezone:true}),
  updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
 },(t)=>[
  // One current-match row per user.
