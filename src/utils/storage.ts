@@ -9,3 +9,12 @@ export function saveGame(score:number,answers:Answer[],streak:number){
  const n:Stats={games:s.games+1,best:Math.max(s.best,score),totalScore:s.totalScore+score,correct:s.correct+c,answered:s.answered+answers.length,bestStreak:Math.max(s.bestStreak,streak),perfects:s.perfects+(c===answers.length&&c>0?1:0),recent:[{score,correct:c,at:Date.now()},...s.recent].slice(0,5)};
  try{localStorage.setItem(K(),JSON.stringify(n))}catch{/* storage unavailable */}
 }
+/** Overwrites the cached totals with the server's all-time stats; local recent games are kept. */
+export function applyServerStats(allTime:{
+ gamesPlayed:number;highestScore:number;score:number;correctAnswers:number;
+ questionsAnswered:number;bestStreak:number;perfectSevens:number;
+}){
+ const s=loadStats();
+ const n:Stats={...s,games:allTime.gamesPlayed,best:allTime.highestScore,totalScore:allTime.score,correct:allTime.correctAnswers,answered:allTime.questionsAnswered,bestStreak:allTime.bestStreak,perfects:allTime.perfectSevens};
+ try{localStorage.setItem(K(),JSON.stringify(n))}catch{/* storage unavailable */}
+}

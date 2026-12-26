@@ -21,6 +21,15 @@ if(process.env.NODE_ENV!=='production')globalForDb.gkbPool=pool;
 export const db=drizzle(pool,{schema});
 export {pool};
 
+export type Transaction=Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** Either the shared db or an open transaction; models accept this so controllers can group work. */
+export type DbClient=typeof db|Transaction;
+
+/** Runs `fn` inside a database transaction (commits on resolve, rolls back on throw). */
+export function withTransaction<T>(fn:(tx:Transaction)=>Promise<T>):Promise<T>{
+ return db.transaction(fn);
+}
+
 /** Returns true when PostgreSQL answers. Used by the health endpoint. */
 export async function pingDatabase(){
  await pool.query('select 1');

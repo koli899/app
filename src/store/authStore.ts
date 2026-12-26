@@ -1,6 +1,8 @@
 import {create} from 'zustand';
 import type {User} from '../types';
 import {AuthError,authApi} from '../services/auth';
+import {statsApi} from '../services/stats';
+import {applyServerStats} from '../utils/storage';
 import {setUser as cacheUser} from '../utils/session';
 import {useGame} from './gameStore';
 
@@ -18,8 +20,15 @@ export const useAuth=create<A>(set=>({
  // `loading` stays true until the server session has been checked (see App.tsx).
  user:null,loading:true,busy:false,error:null,
  checkSession:async()=>{
-  try{const user=await authApi.getSession();cacheUser(user);set({user,loading:false})}
-  catch{set({loading:false})}
+  try{
+   const user=await authApi.getSession();
+   cacheUser(user);
+   // Sync the server stats into the local cache before pages render.
+   if(user){
+    try{applyServerStats((await statsApi.getStats()).stats.all_time)}catch{/* keep cached stats */}
+   }
+   set({user,loading:false});
+  }catch{set({loading:false})}
  },
  completeProfile:async(username,avatar)=>{
   set({busy:true,error:null});
