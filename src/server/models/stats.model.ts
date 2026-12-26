@@ -38,6 +38,34 @@ export async function setCurrentMatchScore(userId:string,score:number,tx:Transac
   .where(and(eq(userStats.userId,userId),eq(userStats.period,'all_time')));
 }
 
+/** Creates the all_time row if needed and resets the live score in one statement. */
+export async function resetCurrentMatchScore(userId:string,tx:Transaction){
+ const updatedAt=new Date();
+ await tx.insert(userStats).values({userId,period:'all_time',currentMatchScore:0,updatedAt})
+  .onConflictDoUpdate({
+   target:[userStats.userId,userStats.period],
+   set:{currentMatchScore:0,updatedAt},
+  });
+}
+
+/**
+ * Adds points to the live match score. Creates the all_time row on first use,
+ * so one upsert replaces the old "ensure row then update" pair.
+ */
+export async function ensureAndAddCurrentMatchScore(userId:string,points:number,tx:Transaction):Promise<number>{
+ const updatedAt=new Date();
+ const [row]=await tx.insert(userStats).values({userId,period:'all_time',currentMatchScore:points,updatedAt})
+  .onConflictDoUpdate({
+   target:[userStats.userId,userStats.period],
+   set:{
+    currentMatchScore:sql`${userStats.currentMatchScore} + ${points}`,
+    updatedAt,
+   },
+  })
+  .returning({currentMatchScore:userStats.currentMatchScore});
+ return row?.currentMatchScore??0;
+}
+
 export async function addCurrentMatchScore(userId:string,points:number,tx:Transaction):Promise<number>{
  const [row]=await tx.update(userStats)
   .set({currentMatchScore:sql`${userStats.currentMatchScore} + ${points}`,updatedAt:new Date()})

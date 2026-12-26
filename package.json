@@ -19,6 +19,7 @@
     "@tanstack/react-start": "^1.170.3",
     "drizzle-orm": "^0.45.4",
     "framer-motion": "^15.0.3",
+    "ioredis": "^6.2.0",
     "lucide-react": "^0.460.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",

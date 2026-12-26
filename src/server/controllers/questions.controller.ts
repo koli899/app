@@ -1,8 +1,7 @@
 import type {Question} from '../db/schema';
-import * as questionsModel from '../models/questions.model';
 import type {Difficulty} from '../models/questions.model';
 import * as progressModel from '../models/question-progress.model';
-import * as usersModel from '../models/users.model';
+import {getQuestionBank,getUser} from '../services/cache.service';
 import {getSessionUserId} from '../utils/session';
 
 /** Biggest random batch a caller may ask for in one request. */
@@ -69,18 +68,24 @@ function truthy(value:string|null){
  return value!==null&&['1','true','yes','on'].includes(value.toLowerCase());
 }
 
+function matchesFilter(row:Question,filter:{category?:string;difficulty?:Difficulty}){
+ if(filter.category&&(row.category??'').trim().toLowerCase()!==filter.category.trim().toLowerCase())return false;
+ if(filter.difficulty&&row.difficulty!==filter.difficulty)return false;
+ return true;
+}
+
 /**
- * Builds a fresh round. Questions the player has already solved are skipped;
- * when fewer than `count` unsolved questions remain, the rest are topped up
- * with repeats, so a player who has solved the whole bank still gets a full
- * round instead of an empty one.
+ * Builds a fresh round from the cached bank. Questions the player has already
+ * solved are skipped; when fewer than `count` unsolved questions remain, the
+ * rest are topped up with repeats, so a player who has solved the whole bank
+ * still gets a full round instead of an empty one.
  */
-async function sampleRound(filter:questionsModel.QuestionFilter,count:number,solvedIds:number[]):Promise<Question[]>{
- if(!solvedIds.length)return questionsModel.listRandomQuestions(filter,count);
- const unsolved=await questionsModel.countQuestions(filter,solvedIds);
- if(unsolved>=count)return questionsModel.listRandomQuestions(filter,count,solvedIds);
- const fresh=await questionsModel.listRandomQuestions(filter,unsolved,solvedIds);
- const topUp=await questionsModel.listRandomQuestions(filter,count-unsolved);
+function sampleRound(pool:Question[],count:number,solvedIds:number[]):Question[]{
+ const solved=new Set(solvedIds);
+ const unsolved=pool.filter(row=>!solved.has(row.id));
+ if(unsolved.length>=count)return shuffle(unsolved).slice(0,count);
+ const fresh=shuffle(unsolved);
+ const topUp=shuffle(pool).slice(0,Math.max(0,count-fresh.length));
  return shuffle([...fresh,...topUp]);
 }
 
@@ -90,14 +95,14 @@ async function sampleRound(filter:questionsModel.QuestionFilter,count:number,sol
  * Query: category, difficulty (easy|medium|hard), count (1..50, random sample),
  * withImages (1/true) to inline the base64 picture.
  *
- * Players only: the game is behind the Google sign-in, so the same session
- * check as the other read endpoints applies here.
+ * The bank is cached (see services/cache.service.ts), so a round is sampled in
+ * memory instead of running count + random() queries on every game start.
  */
 export const questionsController={
  async list(request:Request){
   const userId=getSessionUserId(request);
   if(!userId)return jsonError(401,'form','Log in with Google to continue.');
-  const user=await usersModel.findUserById(userId);
+  const user=await getUser(userId);
   if(!user)return jsonError(401,'form','Log in with Google to continue.');
 
   const url=new URL(request.url);
@@ -120,14 +125,16 @@ export const questionsController={
   const filter={category,difficulty:rawDifficulty};
 
   try{
-   const total=await questionsModel.countQuestions(filter);
+   const bank=await getQuestionBank();
+   const pool=bank.filter(row=>matchesFilter(row,filter));
+   const total=pool.length;
    let rows:Question[];
    if(count===null){
-    rows=await questionsModel.listQuestions(filter);
+    rows=pool;
    }else{
     // A fresh round: skip questions this player has already solved.
     const solvedIds=await progressModel.listSolvedQuestionIds(userId);
-    rows=await sampleRound(filter,count,solvedIds);
+    rows=sampleRound(pool,count,solvedIds);
    }
    return jsonData({total,count:rows.length,items:rows.map(row=>publicQuestion(row,withImages))});
   }catch(err){

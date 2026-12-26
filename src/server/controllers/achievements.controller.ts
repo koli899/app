@@ -1,7 +1,7 @@
 import * as achievementsModel from '../models/achievements.model';
 import type {AchievementView} from '../models/achievements.model';
 import * as badgesModel from '../models/badges.model';
-import * as usersModel from '../models/users.model';
+import {getUser} from '../services/cache.service';
 import {adminDenied,isAdminRequest} from '../utils/admin';
 import {pgError} from '../utils/postgres';
 import {getSessionUserId} from '../utils/session';
@@ -28,7 +28,7 @@ function publicAchievement(userId:string,row:AchievementView){
 async function sessionUserId(request:Request):Promise<string|null>{
  const id=getSessionUserId(request);
  if(!id)return null;
- const user=await usersModel.findUserById(id);
+ const user=await getUser(id);
  return user?id:null;
 }
 
@@ -44,7 +44,7 @@ async function readTarget(request:Request){
  if(query){
   if(!admin)return{error:jsonError(403,'form','You do not have permission to view that.')};
   if(!UUID_RE.test(query))return{error:jsonError(400,'userId','Send a valid user id.')};
-  const user=await usersModel.findUserById(query);
+  const user=await getUser(query);
   if(!user)return{error:jsonError(404,'userId','That player does not exist.')};
   return{userId:query,admin};
  }
@@ -118,7 +118,7 @@ export const achievementsController={
   if(!unlockedAt)return jsonError(400,'unlockedAt','Send a valid ISO date for unlockedAt.');
 
   try{
-   if(!await usersModel.findUserById(userId))return jsonError(404,'userId','That player does not exist.');
+   if(!await getUser(userId))return jsonError(404,'userId','That player does not exist.');
    if(!await badgesModel.findBadgeById(badgeId))return jsonError(404,'badgeId','That badge does not exist.');
    await achievementsModel.createUserAchievement({userId,badgeId,unlockedAt});
    const row=await achievementsModel.findUserAchievement(userId,badgeId);

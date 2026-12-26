@@ -22,13 +22,17 @@ export async function recordQuestionAnswer(
  questionId:number,
  correct:boolean,
  tx:Transaction,
+ /** Pass true when the caller already knows the id exists (from the cached bank) to skip a query. */
+ knownQuestion?:boolean,
 ){
  const now=new Date();
  // Stray or stale ids don't map to a real question; the progress table has a
  // foreign key to `questions`, so inserting would abort the whole answer
  // transaction. There is nothing to remember in that case, so skip it.
- const [known]=await tx.select({id:questions.id}).from(questions).where(eq(questions.id,questionId)).limit(1);
- if(!known)return;
+ if(!knownQuestion){
+  const [known]=await tx.select({id:questions.id}).from(questions).where(eq(questions.id,questionId)).limit(1);
+  if(!known)return;
+ }
  await tx.insert(userQuestionProgress)
   .values({
    userId,
