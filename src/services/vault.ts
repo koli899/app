@@ -116,6 +116,22 @@ export interface VaultDeletedAccountItem{
  firstDeletedAt:string;lastDeletedAt:string;
 }
 
+export type VaultLogLevel='error'|'warn'|'info';
+
+export interface VaultLogEntry{id:number;level:VaultLogLevel;scope:string;message:string;time:string}
+
+export interface VaultCronStatus{
+ name:string;label:string;intervalMs:number;enabled:boolean;running:boolean;
+ runs:number;failures:number;lastRunAt:string|null;lastDurationMs:number|null;
+ nextRunAt:string|null;lastResult:string|null;lastError:string|null;
+}
+
+export interface VaultLogSnapshot{
+ startedAt:string;uptimeSeconds:number;
+ counts:{error:number;warn:number;info:number;total:number};
+ items:VaultLogEntry[];crons:VaultCronStatus[];
+}
+
 export interface VaultBadge{
  id:string;name:string;description:string;emoji:string;
  metric:string;threshold:number;minGames:number;unlockCount:number;
@@ -213,6 +229,11 @@ export const vaultApi={
   request<Paged<VaultDeletedAccountItem>>(`/deleted-accounts${query(params)}`),
  deleteDeletedAccount:(id:string)=>
   request<{ok:true}>(`/deleted-accounts/${encodeURIComponent(id)}`,{method:'DELETE'}),
+
+ /* Logs & cron jobs */
+ logs:(params:{level?:string;scope?:string;q?:string;limit?:number})=>
+  request<VaultLogSnapshot>(`/logs${query(params)}`),
+ clearLogs:()=>request<{ok:true}>('/logs',{method:'DELETE'}),
 
  /* Daily challenge scheduler */
  dailyChallenges:()=>request<{from:string;to:string;slots:VaultDailySlot[]}>('/daily-challenges'),

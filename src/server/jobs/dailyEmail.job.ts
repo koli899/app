@@ -1,5 +1,6 @@
 import {sendDailyDigest} from '../services/dailyEmail.service';
 import type {DigestPassResult} from '../services/dailyEmail.service';
+import {recordCronRun,registerCron,setCronEnabled,setCronRunning} from '../utils/cronRegistry';
 
 /**
  * Morning digest cron.
@@ -10,6 +11,7 @@ import type {DigestPassResult} from '../services/dailyEmail.service';
  * scheduler, `npm run cron:daily-email` runs one pass.
  */
 
+const NAME='daily-email';
 const DEFAULT_INTERVAL_MS=5*60_000;
 
 interface CronState{timer:ReturnType<typeof setInterval>|null}
@@ -20,6 +22,9 @@ function intervalMs(){
  const value=Number(process.env.DAILY_EMAIL_CRON_INTERVAL_MS);
  return Number.isFinite(value)&&value>=10_000?value:DEFAULT_INTERVAL_MS;
 }
+
+// Always visible in the control room, even before the first request boots it.
+registerCron({name:NAME,label:'Morning digest',intervalMs:intervalMs()});
 
 /** One pass. Returns the service result (or null when it threw). */
 export async function runDailyEmailPass(trigger:'cron'|'manual'='cron'):Promise<DigestPassResult|null>{
@@ -34,17 +39,27 @@ export async function runDailyEmailPass(trigger:'cron'|'manual'='cron'):Promise<
 /** Starts the in-process loop once per Node process (survives dev hot reloads). */
 export function ensureDailyEmailCron(){
  if(state.timer)return;
+ setCronEnabled(NAME,true);
  let running=false;
  const tick=async()=>{
   if(running)return;
   running=true;
+  setCronRunning(NAME,true);
+  const startedAt=Date.now();
   try{
    const result=await runDailyEmailPass('cron');
-   if(result&&result.status==='sent'&&(result.sent>0||result.failed>0)){
-    console.log(`[mail] digest pass: ${result.sent} sent, ${result.failed} failed`);
+   const durationMs=Date.now()-startedAt;
+   if(!result){
+    recordCronRun(NAME,{durationMs,error:'pass failed (see logs)'});
+   }else{
+    recordCronRun(NAME,{durationMs,result:result.status==='sent'?`${result.sent} sent, ${result.failed} failed`:result.status});
+    if(result.status==='sent'&&(result.sent>0||result.failed>0)){
+     console.log(`[mail] digest pass: ${result.sent} sent, ${result.failed} failed`);
+    }
    }
   }finally{
    running=false;
+   setCronRunning(NAME,false);
   }
  };
  state.timer=setInterval(()=>{void tick()},intervalMs());

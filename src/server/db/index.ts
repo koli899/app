@@ -1,3 +1,5 @@
+// Side effect: install the console capture before anything else logs.
+import '../utils/logger';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {drizzle} from 'drizzle-orm/node-postgres';
