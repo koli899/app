@@ -4,6 +4,10 @@ import {getUser} from './session';
 const K=()=>`gkb-stats:${getUser()?.username.toLowerCase()??'guest'}`;
 const empty:Stats={games:0,best:0,totalScore:0,correct:0,answered:0,bestStreak:0,perfects:0,recent:[]};
 export const loadStats=():Stats=>{try{return{...empty,...JSON.parse(localStorage.getItem(K())||'{}')}}catch{return empty}};
+/** Drops the cached totals for one username (used when that account is deleted). */
+export function clearStatsFor(username:string){
+ try{localStorage.removeItem(`gkb-stats:${username.toLowerCase()}`)}catch{/* storage unavailable */}
+}
 export function saveGame(score:number,answers:Answer[],streak:number){
  const s=loadStats(),c=answers.filter(a=>a.correct).length;
  const n:Stats={games:s.games+1,best:Math.max(s.best,score),totalScore:s.totalScore+score,correct:s.correct+c,answered:s.answered+answers.length,bestStreak:Math.max(s.bestStreak,streak),perfects:s.perfects+(c===answers.length&&c>0?1:0),recent:[{score,correct:c,at:Date.now()},...s.recent].slice(0,50)};

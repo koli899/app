@@ -1,4 +1,5 @@
 import {refillDueCandles} from '../models/candles.model';
+import {loadCandleRules} from '../models/candleSettings.model';
 import {recordCronRun,registerCron,setCronEnabled,setCronRunning} from '../utils/cronRegistry';
 
 /**
@@ -28,7 +29,8 @@ registerCron({name:NAME,label:'Candle refill',intervalMs:intervalMs()});
 
 /** Runs one refill pass and returns how many rows changed. */
 export async function runCandleRefill():Promise<number>{
- return refillDueCandles();
+ const rules=await loadCandleRules();
+ return refillDueCandles(rules);
 }
 
 /** Starts the in-process refill loop once per Node process (survives dev hot reloads). */

@@ -99,10 +99,18 @@ export interface QuestionInput{
 
 export interface VaultCandleItem{
  userId:string;username:string|null;email:string;avatar:string|null;
- candles:CandleState;due:boolean;refillAt:string|null;updatedAt:string;
+ hasRow:boolean;
+ candles:CandleState;maxCandles:number|null;refillSeconds:number|null;
+ due:boolean;refillAt:string|null;updatedAt:string|null;
 }
 export interface VaultCandleSummary{
  tracked:number;available:number;full:number;charging:number;empty:number;dueNow:number;max:number;refillSeconds:number;
+}
+export interface VaultCandleSettings{
+ maxCandles:number;refillSeconds:number;updatedAt:string;
+}
+export interface VaultCandleSettingsInput{
+ maxCandles?:number;refillSeconds?:number;
 }
 
 export interface VaultLeaderboardItem{
@@ -197,7 +205,7 @@ export const vaultApi={
  /* Players */
  users:(params:{q?:string;page?:number;limit?:number})=>request<Paged<VaultUserItem>>(`/users${query(params)}`),
  user:(id:string)=>request<VaultUserDetail>(`/users/${encodeURIComponent(id)}`),
- setUserCandles:(id:string,payload:{candles?:number;add?:number;minutes?:number})=>
+ setUserCandles:(id:string,payload:{candles?:number;add?:number;minutes?:number;maxCandles?:number|null;refillSeconds?:number|null})=>
   request<{candles:CandleState}>(`/users/${encodeURIComponent(id)}/candles`,body('PATCH',payload)),
  deleteUser:(id:string)=>request<{ok:true}>(`/users/${encodeURIComponent(id)}`,{method:'DELETE'}),
  grantAchievement:(id:string,payload:{badgeId:string;unlockedAt?:string})=>
@@ -215,8 +223,11 @@ export const vaultApi={
 
  /* Candles */
  candles:(params:{q?:string;page?:number;limit?:number})=>
-  request<Paged<VaultCandleItem>&{summary:VaultCandleSummary}>(`/candles${query(params)}`),
+  request<Paged<VaultCandleItem>&{summary:VaultCandleSummary;settings:{maxCandles:number;refillSeconds:number}}>(`/candles${query(params)}`),
  refillCandles:()=>request<{ok:true;updated:number}>('/candles',body('POST',{})),
+ candleSettings:()=>request<{settings:VaultCandleSettings}>('/candles/settings'),
+ saveCandleSettings:(payload:VaultCandleSettingsInput)=>
+  request<{settings:VaultCandleSettings}>('/candles/settings',body('PUT',payload)),
 
  /* Leaderboard */
  leaderboard:(period:string,limit=50)=>

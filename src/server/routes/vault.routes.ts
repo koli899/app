@@ -72,6 +72,7 @@ export const vaultRoutes={
    }
    if(parts.length===2&&parts[0]==='users')return vaultController.getUser(request,parts[1]);
     if(parts.length===3&&parts[0]==='daily-challenges'&&parts[2]==='leaderboard')return dailyAdminController.leaderboard(request,parts[1]);
+    if(parts.length===2&&parts[0]==='candles'&&parts[1]==='settings')return vaultController.getCandleSettings();
     if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='log')return mailAdminController.log(request);
    if(parts.length===2&&parts[0]==='questions'){
     const id=parseId(parts[1]);
@@ -132,6 +133,7 @@ export const vaultRoutes={
     return id?vaultController.updateQuestion(request,id):notFound();
    }
    if(parts.length===2&&parts[0]==='badges')return badgesController.update(request,parts[1],true);
+    if(parts.length===2&&parts[0]==='candles'&&parts[1]==='settings')return vaultController.updateCandleSettings(request);
     if(parts.length===2&&parts[0]==='daily-challenges')return dailyAdminController.save(request,parts[1]);
     if(parts.length===1&&parts[0]==='email-campaign')return mailAdminController.save(request);
     if(parts.length===2&&parts[0]==='email-campaign'&&parts[1]==='design')return mailAdminController.saveDesign(request);

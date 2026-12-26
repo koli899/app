@@ -2,7 +2,7 @@ import {create} from 'zustand';
 import type {User} from '../types';
 import {AuthError,authApi} from '../services/auth';
 import {statsApi} from '../services/stats';
-import {applyServerStats} from '../utils/storage';
+import {applyServerStats,clearStatsFor} from '../utils/storage';
 import {setUser as cacheUser} from '../utils/session';
 import {useGame} from './gameStore';
 import {useCandlesStore} from './candleStore';
@@ -25,7 +25,7 @@ function resetLocalSession(){
  useCandlesStore.getState().reset();
 }
 
-export const useAuth=create<A>(set=>({
+export const useAuth=create<A>((set,get)=>({
  // `loading` stays true until the server session has been checked (see App.tsx).
  user:null,loading:true,busy:false,error:null,
  checkSession:async()=>{
@@ -41,7 +41,13 @@ export const useAuth=create<A>(set=>({
  },
  completeProfile:async(username,avatar)=>{
   set({busy:true,error:null});
-  try{const user=await authApi.completeProfile(username,avatar);cacheUser(user);set({user,busy:false})}
+  try{
+   const user=await authApi.completeProfile(username,avatar);
+   cacheUser(user);
+   // The server is the source of truth: refresh totals so a reused username never shows stale local stats.
+   try{applyServerStats((await statsApi.getStats()).stats.all_time)}catch{/* keep cached stats */}
+   set({user,busy:false});
+  }
   catch(e){set({busy:false,error:toError(e)})}
  },
  logOut:()=>{
@@ -53,6 +59,8 @@ export const useAuth=create<A>(set=>({
   set({busy:true,error:null});
   try{
    await authApi.deleteAccount();
+   const username=get().user?.username;
+   if(username)clearStatsFor(username);
    resetLocalSession();
    set({user:null,busy:false,error:null});
   }catch(e){set({busy:false,error:toError(e)})}

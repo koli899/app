@@ -1,11 +1,13 @@
 import {
- CANDLE_REFILL_SECONDS,MAX_CANDLES,type CandleState,
+ CANDLE_MAX_CANDLES_LIMIT,CANDLE_REFILL_MAX_MINUTES,CANDLE_REFILL_MIN_MINUTES,
+ type CandleRules,type CandleState,
 } from '../../utils/candles';
 import {vaultConfig} from '../config/vault';
 import type {Question,UserStats} from '../db/schema';
 import {runCandleRefill} from '../jobs/candleRefill.job';
 import * as achievementsModel from '../models/achievements.model';
 import * as badgesModel from '../models/badges.model';
+import {ensureCandleSettings,loadCandleRules,updateCandleSettings} from '../models/candleSettings.model';
 import * as deletedAccountsModel from '../models/deletedAccounts.model';
 import * as leaderboardModel from '../models/leaderboard.model';
 import type {Difficulty} from '../models/questions.model';
@@ -13,7 +15,7 @@ import * as questionsModel from '../models/questions.model';
 import * as usersModel from '../models/users.model';
 import * as vaultModel from '../models/vault.model';
 import {invalidateLeaderboard,invalidateQuestions,invalidateUser} from '../services/cache.service';
-import {adminSetCandleState,applyRefill,toPublicCandleState} from '../services/candles.service';
+import {adminSetCandleState,applyRefill,resolveRules,toPublicCandleState} from '../services/candles.service';
 import {pgError} from '../utils/postgres';
 import {cronStatus} from '../utils/cronRegistry';
 import {clearLogs as clearLogStore,snapshot as logSnapshot} from '../utils/logger';
@@ -56,8 +58,13 @@ function parseQuestionId(value:string){
  return Number.isInteger(id)&&id>0&&id<=2147483647?id:null;
 }
 
-function publicCandleState(candleRow:{candles:number;refillAt:Date|null}|null,now:Date):CandleState{
- return toPublicCandleState(applyRefill(candleRow,now),now);
+function publicCandleState(
+ candleRow:{candles:number;refillAt:Date|null;maxCandles?:number|null;refillSeconds?:number|null}|null,
+ global:CandleRules,
+ now:Date,
+):CandleState{
+ const rules=resolveRules(global,candleRow);
+ return toPublicCandleState(applyRefill(candleRow,rules,now),rules,now);
 }
 
 /** Effective stats for one period: a stale daily/weekly row counts as zero, matching /api/stats. */
@@ -218,6 +225,7 @@ export const vaultController={
   const limit=intParam(url.searchParams.get('limit'),20,1,100);
   const {rows,total}=await vaultModel.listUsers({query,page,limit});
   const now=new Date();
+  const rules=await loadCandleRules();
   const items=rows.map(row=>({
    id:row.id,username:row.username,email:row.email,avatar:row.avatar,
    joinedAt:row.createdAt.toISOString(),
@@ -228,7 +236,7 @@ export const vaultController={
    accuracy:row.questionsAnswered>0?Math.round(row.correctAnswers/row.questionsAnswered*100):0,
    averageScore:row.gamesPlayed>0?Math.round(row.score/row.gamesPlayed):0,
    achievementsCount:row.achievementsCount,solvedCount:row.solvedCount,
-   candles:publicCandleState(row.candleRow,now),
+   candles:publicCandleState(row.candleRow,rules,now),
   }));
   return json({items,total,page,limit,pages:Math.max(1,Math.ceil(total/limit))});
  },
@@ -238,6 +246,7 @@ export const vaultController={
   const detail=await vaultModel.getUserDetail(userId);
   if(!detail)return fail(404,'userId','That player does not exist.');
   const now=new Date();
+  const rules=await loadCandleRules();
   const allTimeRow=detail.statsRows.find(row=>row.period==='all_time');
   return json({
    user:{
@@ -256,7 +265,7 @@ export const vaultController={
     correctAnswers:detail.questionStats?.correctAnswers??[],
     startedAt:detail.questionStats?.matchStartedAt?detail.questionStats.matchStartedAt.toISOString():null,
    },
-   candles:publicCandleState(detail.candleRow,now),
+   candles:publicCandleState(detail.candleRow,rules,now),
    achievements:detail.achievements.map(row=>({
     badgeId:row.badgeId,emoji:row.emoji,name:row.name,description:row.description,
     unlockedAt:row.unlockedAt.toISOString(),
@@ -272,31 +281,50 @@ export const vaultController={
   const body=parsed.body!;
   const hasCandles=body.candles!==undefined;
   const hasAdd=body.add!==undefined;
-  if(hasCandles===hasAdd)return fail(400,'form','Send either candles (0-3) or add (1-3).');
+  const hasMax=body.maxCandles!==undefined;
+  const hasRefill=body.refillSeconds!==undefined;
+  if(hasCandles&&hasAdd)return fail(400,'form','Send either candles or add, not both.');
+  if(!hasCandles&&!hasAdd&&!hasMax&&!hasRefill)return fail(400,'form','Send candles, add, maxCandles or refillSeconds.');
+
   let candles:number|undefined;
   let add:number|undefined;
   let minutes:number|undefined;
   if(hasCandles){
-   if(typeof body.candles!=='number'||!Number.isInteger(body.candles)||body.candles<0||body.candles>MAX_CANDLES){
-    return fail(400,'candles',`Candles must be a whole number from 0 to ${MAX_CANDLES}.`);
+   if(typeof body.candles!=='number'||!Number.isInteger(body.candles)||body.candles<0||body.candles>CANDLE_MAX_CANDLES_LIMIT){
+    return fail(400,'candles',`Candles must be a whole number from 0 to ${CANDLE_MAX_CANDLES_LIMIT}.`);
    }
    candles=body.candles;
   }
   if(hasAdd){
-   if(typeof body.add!=='number'||!Number.isInteger(body.add)||body.add<1||body.add>MAX_CANDLES){
-    return fail(400,'add',`Add must be a whole number from 1 to ${MAX_CANDLES}.`);
+   if(typeof body.add!=='number'||!Number.isInteger(body.add)||body.add<1||body.add>CANDLE_MAX_CANDLES_LIMIT){
+    return fail(400,'add',`Add must be a whole number from 1 to ${CANDLE_MAX_CANDLES_LIMIT}.`);
    }
    add=body.add;
   }
   if(body.minutes!==undefined){
-   if(typeof body.minutes!=='number'||!Number.isInteger(body.minutes)||body.minutes<1||body.minutes>1440){
-    return fail(400,'minutes','Minutes must be a whole number from 1 to 1440.');
+   if(typeof body.minutes!=='number'||!Number.isInteger(body.minutes)||body.minutes<CANDLE_REFILL_MIN_MINUTES||body.minutes>CANDLE_REFILL_MAX_MINUTES){
+    return fail(400,'minutes',`Minutes must be a whole number from ${CANDLE_REFILL_MIN_MINUTES} to ${CANDLE_REFILL_MAX_MINUTES}.`);
    }
    minutes=body.minutes;
   }
+
+  // Per-player overrides: a number sets it, null clears it back to the global rules.
+  let maxCandles:number|null|undefined;
+  if(hasMax){
+   if(body.maxCandles===null){maxCandles=null}
+   else if(typeof body.maxCandles==='number'&&Number.isInteger(body.maxCandles)&&body.maxCandles>=1&&body.maxCandles<=CANDLE_MAX_CANDLES_LIMIT){maxCandles=body.maxCandles}
+   else return fail(400,'maxCandles',`Max candles must be 1 to ${CANDLE_MAX_CANDLES_LIMIT}, or null to use the global setting.`);
+  }
+  let refillSeconds:number|null|undefined;
+  if(hasRefill){
+   if(body.refillSeconds===null){refillSeconds=null}
+   else if(typeof body.refillSeconds==='number'&&Number.isInteger(body.refillSeconds)&&body.refillSeconds>=CANDLE_REFILL_MIN_MINUTES*60&&body.refillSeconds<=CANDLE_REFILL_MAX_MINUTES*60){refillSeconds=body.refillSeconds}
+   else return fail(400,'refillSeconds',`Refill must be ${CANDLE_REFILL_MIN_MINUTES} to ${CANDLE_REFILL_MAX_MINUTES} minutes, or null to use the global setting.`);
+  }
+
   const user=await usersModel.findUserById(userId);
   if(!user)return fail(404,'userId','That player does not exist.');
-  const state=await adminSetCandleState(userId,{candles,add,minutes});
+  const state=await adminSetCandleState(userId,{candles,add,minutes,maxCandles,refillSeconds});
   return json({candles:state});
  },
 
@@ -441,35 +469,70 @@ export const vaultController={
   const query=(url.searchParams.get('q')??'').trim().slice(0,120);
   const page=intParam(url.searchParams.get('page'),1,1,100_000);
   const limit=intParam(url.searchParams.get('limit'),20,1,100);
+  const rules=await loadCandleRules();
   const [aggregate,list]=await Promise.all([
-   vaultModel.getCandleAggregate(),
+   vaultModel.getCandleAggregate(rules),
    vaultModel.listCandleRows({query,page,limit}),
   ]);
   const now=new Date();
   const untracked=Math.max(0,aggregate.totalUsers-aggregate.tracked);
   const items=list.rows.map(row=>{
-   const rawDue=row.candles<MAX_CANDLES&&row.refillAt!==null&&row.refillAt.getTime()<=now.getTime();
+   const own=resolveRules(rules,row);
+   const rawDue=row.hasRow&&row.candles<own.maxCandles&&row.refillAt!==null&&row.refillAt.getTime()<=now.getTime();
    return{
     userId:row.userId,username:row.username,email:row.email,avatar:row.avatar,
-    candles:publicCandleState({candles:row.candles,refillAt:row.refillAt},now),
+    hasRow:row.hasRow,
+    candles:publicCandleState(row.hasRow?{candles:row.candles,refillAt:row.refillAt,maxCandles:row.maxCandles,refillSeconds:row.refillSeconds}:null,rules,now),
+    maxCandles:row.maxCandles,refillSeconds:row.refillSeconds,
     due:rawDue,
     refillAt:row.refillAt?row.refillAt.toISOString():null,
-    updatedAt:row.updatedAt.toISOString(),
+    updatedAt:row.updatedAt?row.updatedAt.toISOString():null,
    };
   });
   return json({
+   settings:{maxCandles:rules.maxCandles,refillSeconds:rules.refillSeconds},
    summary:{
     tracked:aggregate.tracked,
-    available:untracked*MAX_CANDLES+aggregate.availableTracked,
+    available:untracked*rules.maxCandles+aggregate.availableTracked,
     full:untracked+aggregate.fullTracked,
     charging:aggregate.charging,
     empty:aggregate.empty,
     dueNow:aggregate.dueNow,
-    max:MAX_CANDLES,
-    refillSeconds:CANDLE_REFILL_SECONDS,
+    max:rules.maxCandles,
+    refillSeconds:rules.refillSeconds,
    },
    items,total:list.total,page,limit,pages:Math.max(1,Math.ceil(list.total/limit)),
   });
+ },
+
+ /* ---------------- Candle settings (global) ---------------- */
+ async getCandleSettings(){
+  const row=await ensureCandleSettings();
+  return json({settings:{maxCandles:row.maxCandles,refillSeconds:row.refillSeconds,updatedAt:row.updatedAt.toISOString()}});
+ },
+
+ async updateCandleSettings(request:Request){
+  const parsed=await readBody(request);
+  if(parsed.error)return parsed.error;
+  const body=parsed.body!;
+  const patch:{maxCandles?:number;refillSeconds?:number}={};
+  if(body.maxCandles!==undefined){
+   if(typeof body.maxCandles!=='number'||!Number.isInteger(body.maxCandles)||body.maxCandles<1||body.maxCandles>CANDLE_MAX_CANDLES_LIMIT){
+    return fail(400,'maxCandles',`Max candles must be a whole number from 1 to ${CANDLE_MAX_CANDLES_LIMIT}.`);
+   }
+   patch.maxCandles=body.maxCandles;
+  }
+  if(body.refillSeconds!==undefined){
+   if(typeof body.refillSeconds!=='number'||!Number.isInteger(body.refillSeconds)||body.refillSeconds<CANDLE_REFILL_MIN_MINUTES*60||body.refillSeconds>CANDLE_REFILL_MAX_MINUTES*60){
+    return fail(400,'refillSeconds',`Refill time must be ${CANDLE_REFILL_MIN_MINUTES} to ${CANDLE_REFILL_MAX_MINUTES} minutes.`);
+   }
+   patch.refillSeconds=body.refillSeconds;
+  }
+  if(patch.maxCandles===undefined&&patch.refillSeconds===undefined){
+   return fail(400,'form','Send maxCandles and/or refillSeconds.');
+  }
+  const row=await updateCandleSettings(patch);
+  return json({settings:{maxCandles:row.maxCandles,refillSeconds:row.refillSeconds,updatedAt:row.updatedAt.toISOString()}});
  },
 
  async refillCandles(){

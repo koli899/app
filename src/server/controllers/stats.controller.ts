@@ -1,6 +1,6 @@
 import {QUESTIONS_PER_GAME,QUESTION_MS,pointsFor} from '../../utils/scoring';
 import {dateKey} from '../../utils/daily';
-import {CANDLE_REFILL_SECONDS,type CandleState} from '../../utils/candles';
+import type {CandleState} from '../../utils/candles';
 import {db,withTransaction} from '../db';
 import type {DbClient} from '../db';
 import type {Badge,UserStats} from '../db/schema';
@@ -190,7 +190,7 @@ export const statsController={
    return Response.json(result,{headers:{'Cache-Control':'no-store'}});
   }catch(err){
    if(err instanceof NoCandlesError){
-    const seconds=err.state.secondsToNext??CANDLE_REFILL_SECONDS;
+    const seconds=err.state.secondsToNext??err.state.refillSeconds;
     return Response.json(
      {field:'candles',code:'NO_CANDLES',message:outOfCandlesMessage(err.state),candles:err.state},
      {status:409,headers:{'Cache-Control':'no-store','Retry-After':String(seconds)}},

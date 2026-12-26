@@ -1,11 +1,12 @@
 import {and,desc,eq,sql} from 'drizzle-orm';
-import {CANDLE_REFILL_SECONDS,MAX_CANDLES} from '../../utils/candles';
+import {type CandleRules} from '../../utils/candles';
 import {periodStart,type StatsPeriod} from '../utils/period';
 import {db} from '../db';
 import type {DbClient} from '../db';
 import {badges,questions,userAchievements,userStats,users} from '../db/schema';
 import type {Badge} from '../db/schema';
 import * as achievementsModel from './achievements.model';
+import {loadCandleRules} from './candleSettings.model';
 import * as candlesModel from './candles.model';
 import * as statsModel from './stats.model';
 
@@ -35,35 +36,41 @@ export interface VaultOverviewData{
 }
 
 /** Effective candle totals across all players, mirroring services/candles.service.applyRefill. */
-export async function getCandleAggregate(client:DbClient=db):Promise<VaultCandleAggregate>{
+export async function getCandleAggregate(global:CandleRules,client:DbClient=db):Promise<VaultCandleAggregate>{
  const result=await client.execute<{
   total_users:number;tracked:number;available_tracked:number;empty:number;full_tracked:number;charging:number;due_now:number;
  }>(sql`
-  with eff as (
+  with rules as (
    select candles, refill_at,
+    coalesce(max_candles, ${global.maxCandles}) as max_candles,
+    coalesce(refill_seconds, ${global.refillSeconds}) as refill_seconds
+   from user_candles
+  ),
+  eff as (
+   select candles, refill_at, max_candles,
     case
-     when candles >= ${MAX_CANDLES} then ${MAX_CANDLES}
+     when candles >= max_candles then max_candles
      when refill_at is null then candles
-     when refill_at <= now() then least(${MAX_CANDLES}, candles + floor(extract(epoch from (now() - refill_at)) / ${CANDLE_REFILL_SECONDS})::int + 1)
+     when refill_at <= now() then least(max_candles, candles + floor(extract(epoch from (now() - refill_at)) / refill_seconds)::int + 1)
      else candles
     end as eff_candles,
     case
-     when candles >= ${MAX_CANDLES} then null
+     when candles >= max_candles then null
      when refill_at is null then null
-     when refill_at <= now() and candles + floor(extract(epoch from (now() - refill_at)) / ${CANDLE_REFILL_SECONDS})::int + 1 >= ${MAX_CANDLES} then null
-     when refill_at <= now() then refill_at + make_interval(secs => (floor(extract(epoch from (now() - refill_at)) / ${CANDLE_REFILL_SECONDS})::int + 1) * ${CANDLE_REFILL_SECONDS})
+     when refill_at <= now() and candles + floor(extract(epoch from (now() - refill_at)) / refill_seconds)::int + 1 >= max_candles then null
+     when refill_at <= now() then refill_at + make_interval(secs => (floor(extract(epoch from (now() - refill_at)) / refill_seconds)::int + 1) * refill_seconds)
      else refill_at
     end as eff_refill,
-    (refill_at is not null and refill_at <= now() and candles < ${MAX_CANDLES}) as persisted_due
-   from user_candles
+    (refill_at is not null and refill_at <= now() and candles < max_candles) as persisted_due
+   from rules
   )
   select
    (select count(*)::int from users) as total_users,
    count(*)::int as tracked,
    coalesce(sum(eff_candles),0)::int as available_tracked,
    count(*) filter (where eff_candles = 0)::int as empty,
-   count(*) filter (where eff_candles = ${MAX_CANDLES})::int as full_tracked,
-   count(*) filter (where eff_refill is not null or (candles < ${MAX_CANDLES} and refill_at is null))::int as charging,
+   count(*) filter (where eff_candles = max_candles)::int as full_tracked,
+   count(*) filter (where eff_refill is not null or (candles < max_candles and refill_at is null))::int as charging,
    count(*) filter (where persisted_due)::int as due_now
   from eff
  `);
@@ -83,6 +90,7 @@ export async function getOverview(now=new Date()):Promise<VaultOverviewData>{
  const dayStart=periodStart('daily',now)!;
  const weekStart=periodStart('weekly',now)!;
  const weekAgo=new Date(now.getTime()-7*24*60*60*1000);
+ const rules=await loadCandleRules();
 
  const [userRes,allRes,dailyRes,weeklyRes,qRes,diffRes,catRes,candleAgg,badgeRes,signupRes,topRes,recentRes]=await Promise.all([
   db.execute<{total:number;profiled:number;today:number;this_week:number;last7:number;google_linked:number}>(sql`
@@ -125,7 +133,7 @@ export async function getOverview(now=new Date()):Promise<VaultOverviewData>{
    select coalesce(nullif(btrim(category),''),'Uncategorised') as key, count(*)::int as count
    from questions group by 1 order by 2 desc, 1
   `),
-  getCandleAggregate(),
+  getCandleAggregate(rules),
   db.execute<{total:number;unlocks:number}>(sql`
    select (select count(*)::int from badges) as total,
     (select count(*)::int from user_achievements) as unlocks
@@ -192,13 +200,13 @@ export async function getOverview(now=new Date()):Promise<VaultOverviewData>{
   },
   candles:{
    tracked:candleAgg.tracked,
-   available:untracked*MAX_CANDLES+candleAgg.availableTracked,
+   available:untracked*rules.maxCandles+candleAgg.availableTracked,
    full:untracked+candleAgg.fullTracked,
    charging:candleAgg.charging,
    empty:candleAgg.empty,
    dueNow:candleAgg.dueNow,
-   max:MAX_CANDLES,
-   refillSeconds:CANDLE_REFILL_SECONDS,
+   max:rules.maxCandles,
+   refillSeconds:rules.refillSeconds,
   },
   badges:{total:b?.total??0,unlocks:b?.unlocks??0},
   signups:signupRes.rows,
@@ -222,7 +230,7 @@ export interface VaultUserRow{
  id:string;username:string|null;email:string;avatar:string|null;createdAt:Date;
  gamesPlayed:number;score:number;highestScore:number;correctAnswers:number;questionsAnswered:number;
  bestStreak:number;perfectSevens:number;achievementsCount:number;solvedCount:number;
- candleRow:{candles:number;refillAt:Date|null}|null;
+ candleRow:{candles:number;refillAt:Date|null;maxCandles:number|null;refillSeconds:number|null}|null;
  lastPlayedAt:Date|null;
 }
 
@@ -243,7 +251,7 @@ export async function listUsers(query:VaultUserListQuery,client:DbClient=db):Pro
    id:string;username:string|null;email:string;avatar:string|null;created_at:Date;
    games_played:number;score:string;highest_score:number;correct_answers:number;questions_answered:number;
    best_streak:number;perfect_sevens:number;achievements_count:number;solved_count:number;
-   candle_candles:number|null;candle_refill_at:Date|null;last_played_at:Date|null;
+   candle_candles:number|null;candle_refill_at:Date|null;candle_max_candles:number|null;candle_refill_seconds:number|null;last_played_at:Date|null;
   }>(sql`
    select u.id, u.username, u.email, u.avatar, u.created_at,
     coalesce(s.games_played,0)::int as games_played,
@@ -256,6 +264,7 @@ export async function listUsers(query:VaultUserListQuery,client:DbClient=db):Pro
     (select count(*)::int from user_achievements ua where ua.user_id = u.id) as achievements_count,
     (select count(*)::int from user_question_progress p where p.user_id = u.id and p.correct_count > 0) as solved_count,
     c.candles as candle_candles, c.refill_at as candle_refill_at,
+    c.max_candles as candle_max_candles, c.refill_seconds as candle_refill_seconds,
     s.updated_at as last_played_at
    from users u
    left join user_stats s on s.user_id = u.id and s.period = 'all_time'
@@ -274,7 +283,7 @@ export async function listUsers(query:VaultUserListQuery,client:DbClient=db):Pro
    correctAnswers:row.correct_answers,questionsAnswered:row.questions_answered,
    bestStreak:row.best_streak,perfectSevens:row.perfect_sevens,
    achievementsCount:row.achievements_count,solvedCount:row.solved_count,
-   candleRow:row.candle_candles===null?null:{candles:row.candle_candles,refillAt:row.candle_refill_at?new Date(row.candle_refill_at):null},
+   candleRow:row.candle_candles===null?null:{candles:row.candle_candles,refillAt:row.candle_refill_at?new Date(row.candle_refill_at):null,maxCandles:row.candle_max_candles,refillSeconds:row.candle_refill_seconds},
    lastPlayedAt:row.last_played_at?new Date(row.last_played_at):null,
   })),
  };
@@ -324,22 +333,26 @@ export interface VaultCandleListQuery{query:string;page:number;limit:number}
 
 export interface VaultCandleRow{
  userId:string;username:string|null;email:string;avatar:string|null;
- candles:number;refillAt:Date|null;updatedAt:Date;
+ hasRow:boolean;
+ candles:number;refillAt:Date|null;updatedAt:Date|null;
+ maxCandles:number|null;refillSeconds:number|null;
 }
 
 export async function listCandleRows(query:VaultCandleListQuery,client:DbClient=db):Promise<{rows:VaultCandleRow[];total:number}>{
  const q=query.query.trim().toLowerCase();
  const where=q
-  ?sql`where (strpos(lower(coalesce(u.username,'')), ${q}) > 0 or strpos(lower(u.email), ${q}) > 0)`
+  ?sql`where (strpos(lower(coalesce(u.username,'')), ${q}) > 0 or strpos(lower(u.email), ${q}) > 0 or u.id::text = ${q})`
   :sql``;
  const offset=(query.page-1)*query.limit;
  const [countRes,rowsRes]=await Promise.all([
-  client.execute<{total:number}>(sql`select count(*)::int as total from user_candles c join users u on u.id = c.user_id ${where}`),
-  client.execute<{user_id:string;username:string|null;email:string;avatar:string|null;candles:number;refill_at:Date|null;updated_at:Date}>(sql`
-   select c.user_id, u.username, u.email, u.avatar, c.candles, c.refill_at, c.updated_at
-   from user_candles c join users u on u.id = c.user_id
+  client.execute<{total:number}>(sql`select count(*)::int as total from users u ${where}`),
+  client.execute<{user_id:string;username:string|null;email:string;avatar:string|null;candles:number|null;refill_at:Date|null;updated_at:Date|null;max_candles:number|null;refill_seconds:number|null}>(sql`
+   select u.id as user_id, u.username, u.email, u.avatar,
+    c.candles, c.refill_at, c.updated_at, c.max_candles, c.refill_seconds
+   from users u
+   left join user_candles c on c.user_id = u.id
    ${where}
-   order by c.refill_at asc nulls last, c.updated_at desc
+   order by (c.user_id is null) asc, c.refill_at asc nulls last, u.created_at desc
    limit ${query.limit} offset ${offset}
   `),
  ]);
@@ -347,8 +360,11 @@ export async function listCandleRows(query:VaultCandleListQuery,client:DbClient=
   total:countRes.rows[0]?.total??0,
   rows:rowsRes.rows.map(row=>({
    userId:row.user_id,username:row.username,email:row.email,avatar:row.avatar,
-   candles:row.candles,refillAt:row.refill_at?new Date(row.refill_at):null,
-   updatedAt:new Date(row.updated_at),
+   hasRow:row.candles!==null,
+   candles:row.candles??0,
+   refillAt:row.refill_at?new Date(row.refill_at):null,
+   updatedAt:row.updated_at?new Date(row.updated_at):null,
+   maxCandles:row.max_candles,refillSeconds:row.refill_seconds,
   })),
  };
 }
