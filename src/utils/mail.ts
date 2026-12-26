@@ -66,7 +66,7 @@ export const DEFAULT_DAILY_EMAIL:Omit<DailyEmailSettings,'lastSentOn'|'lastSentA
  headline:'Seven questions. Five seconds each.',
  message:'One quick rot today keeps your brain sharp. Same questions for everyone — beat the clock and climb the board.',
  ctaLabel:"Play today's rot",
- appUrl:'http://localhost:3000',
+ appUrl:'',
  blocks:DEFAULT_EMAIL_BLOCKS,
 };
 
@@ -100,7 +100,7 @@ export const DEFAULT_BROADCAST:BroadcastInput={
  headline:'Something new for you',
  message:'We have news to share. Tap below to jump back in.',
  ctaLabel:'Open BrainRot',
- appUrl:'http://localhost:3000',
+ appUrl:'',
  includeTheme:false,
 };
 

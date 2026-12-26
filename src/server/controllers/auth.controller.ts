@@ -1,5 +1,5 @@
 import {isAvatar,USER_RE} from '../../utils/profile';
-import {isGoogleAuthConfigured} from '../config/auth';
+import {googleRedirectUri,isGoogleAuthConfigured} from '../config/auth';
 import type {User} from '../db/schema';
 import * as deletedAccountsModel from '../models/deletedAccounts.model';
 import * as usersModel from '../models/users.model';
@@ -49,7 +49,7 @@ export const authController={
    return redirectTo('/?authError=config');
   }
   const state=createOAuthState();
-  return redirectTo(googleAuthorizeUrl(state),[createStateCookie(request,state)]);
+  return redirectTo(googleAuthorizeUrl(state,googleRedirectUri(request)),[createStateCookie(request,state)]);
  },
 
  /** GET /api/auth/google/callback — verifies state, signs in (or creates) the Google user. */
@@ -70,7 +70,7 @@ export const authController={
   }
 
   try{
-   const accessToken=await exchangeGoogleCode(code);
+   const accessToken=await exchangeGoogleCode(code,googleRedirectUri(request));
    const profile=await fetchGoogleProfile(accessToken);
    if(!profile.emailVerified)return fail(request,'email');
 

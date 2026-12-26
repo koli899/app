@@ -11,10 +11,10 @@ export interface GoogleProfile{
 }
 
 /** Builds the Google consent-screen URL for the authorization-code flow. */
-export function googleAuthorizeUrl(state:string){
+export function googleAuthorizeUrl(state:string,redirectUri:string){
  const params=new URLSearchParams({
   client_id:authConfig.googleClientId,
-  redirect_uri:authConfig.googleRedirectUri,
+  redirect_uri:redirectUri,
   response_type:'code',
   scope:'openid email profile',
   state,
@@ -24,7 +24,7 @@ export function googleAuthorizeUrl(state:string){
 }
 
 /** Exchanges the one-time authorization code for a Google access token. */
-export async function exchangeGoogleCode(code:string):Promise<string>{
+export async function exchangeGoogleCode(code:string,redirectUri:string):Promise<string>{
  const res=await fetch('https://oauth2.googleapis.com/token',{
   method:'POST',
   headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},
@@ -32,7 +32,7 @@ export async function exchangeGoogleCode(code:string):Promise<string>{
    code,
    client_id:authConfig.googleClientId,
    client_secret:authConfig.googleClientSecret,
-   redirect_uri:authConfig.googleRedirectUri,
+   redirect_uri:redirectUri,
    grant_type:'authorization_code',
   }),
  });

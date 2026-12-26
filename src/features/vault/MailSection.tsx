@@ -464,7 +464,7 @@ function MailDesignPanel({design,onChange,onSaved,campaign,previewContent,onExpi
 /* ---- One-off broadcast: write a custom mail and fire it at everyone ---- */
 
 function broadcastToDraft():VaultBroadcastInput{
- return{...DEFAULT_BROADCAST};
+ return{...DEFAULT_BROADCAST,appUrl:typeof window==='undefined'?'':window.location.origin};
 }
 
 function BroadcastPanel({campaign,onRefresh,onExpired}:{

@@ -1,6 +1,9 @@
 import {MAX_SCORE,QUESTIONS_PER_GAME} from './scoring';
-/** Mock URL: replace with a backend-issued challenge link later. */
-export const challengeUrl=(score:number)=>`https://brainrot.example/challenge/${Math.random().toString(36).slice(2,8)}?score=${score}`;
+/** Public link to the game on whatever origin serves it (localhost in dev, the deployment in production). */
+export const challengeUrl=(score:number)=>{
+ const base=typeof window==='undefined'?'':window.location.origin;
+ return `${base}/?score=${score}`;
+};
 export const shareText=(score:number)=>`I scored ${score.toLocaleString()} / ${MAX_SCORE.toLocaleString()} on BrainRot ⚡ Can you beat me?`;
 export async function nativeShare(text:string,url:string){
  if(!navigator.share)return false;

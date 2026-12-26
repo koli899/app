@@ -11,7 +11,7 @@ import Redis from 'ioredis';
  */
 
 const envFile=resolve(process.cwd(),'.env');
-if(!process.env.REDIS_URL&&existsSync(envFile))process.loadEnvFile(envFile);
+if(!process.env.REDIS_URL&&!process.env.KV_URL&&existsSync(envFile))process.loadEnvFile(envFile);
 
 type MemoryEntry={value:string;expiresAt:number};
 interface CacheState{redis:Redis|null;ready:boolean;warned:boolean;memory:Map<string,MemoryEntry>}
@@ -29,7 +29,8 @@ function warn(err:unknown){
  console.warn('[cache] Redis unavailable, using in-memory cache:',err instanceof Error?err.message:err);
 }
 
-const redisUrl=process.env.REDIS_URL?.trim();
+// REDIS_URL wins; Vercel KV / Upstash integrations also expose a TCP KV_URL.
+const redisUrl=(process.env.REDIS_URL??process.env.KV_URL)?.trim();
 if(redisUrl&&!state.redis){
  const client=new Redis(redisUrl,{
   lazyConnect:true,

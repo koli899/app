@@ -1,6 +1,7 @@
 import {and,desc,eq,sql} from 'drizzle-orm';
 import {DEFAULT_DAILY_EMAIL,DEFAULT_MAIL_CSS,DEFAULT_MAIL_HTML} from '../../utils/mail';
 import type {EmailBlocks} from '../../utils/mail';
+import {appBaseUrl,isLocalUrl} from '../config/app';
 import {db} from '../db';
 import type {DbClient} from '../db';
 import {dailyEmailLog,dailyEmailSettings,emailTemplates,mailBroadcastLog,mailBroadcasts,userDayStats,users} from '../db/schema';
@@ -22,10 +23,22 @@ export async function getSettings(client:DbClient=db):Promise<DailyEmailSettings
 /** Returns the settings row, creating the defaults on first use. */
 export async function ensureSettings(client:DbClient=db):Promise<DailyEmailSettingsRow>{
  const existing=await getSettings(client);
- if(existing)return existing;
+ if(existing){
+  // The old default pointed at localhost. When this app runs on a real host,
+  // heal it so email buttons and unsubscribe links point at the live site.
+  if(isLocalUrl(existing.appUrl)&&!isLocalUrl(appBaseUrl)){
+   const [healed]=await client.update(dailyEmailSettings)
+    .set({appUrl:appBaseUrl,updatedAt:new Date()})
+    .where(eq(dailyEmailSettings.key,EMAIL_SETTINGS_KEY))
+    .returning();
+   if(healed)return healed;
+  }
+  return existing;
+ }
  await client.insert(dailyEmailSettings).values({
   key:EMAIL_SETTINGS_KEY,
   ...DEFAULT_DAILY_EMAIL,
+  appUrl:appBaseUrl,
   blocks:{...DEFAULT_DAILY_EMAIL.blocks},
  }).onConflictDoNothing();
  const created=await getSettings(client);
