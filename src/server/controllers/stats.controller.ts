@@ -1,9 +1,11 @@
 import {QUESTIONS_PER_GAME,QUESTION_MS,pointsFor} from '../../utils/scoring';
+import {dateKey} from '../../utils/daily';
 import {CANDLE_REFILL_SECONDS,type CandleState} from '../../utils/candles';
 import {db,withTransaction} from '../db';
 import type {DbClient} from '../db';
 import type {Badge,UserStats} from '../db/schema';
 import {ensureCandleCron} from '../jobs/candleRefill.job';
+import * as mailModel from '../models/mail.model';
 import * as questionProgressModel from '../models/question-progress.model';
 import * as statsModel from '../models/stats.model';
 import type {StatsValues} from '../models/stats.model';
@@ -297,6 +299,14 @@ export const statsController={
      };
      await statsModel.saveStatsRow(auth.user.id,period,values,tx);
      if(period==='all_time')nextAllTime=values;
+     // Keep today's numbers for the morning digest, which is sent after this
+     // day's stats row has already been overwritten by later games.
+     if(period==='daily'){
+      await mailModel.upsertDayStats(auth.user.id,dateKey(now),{
+       score:values.score,highestScore:values.highestScore,gamesPlayed:values.gamesPlayed,
+       correctAnswers:values.correctAnswers,questionsAnswered:values.questionsAnswered,bestStreak:values.bestStreak,
+      },tx);
+     }
     }
     await statsModel.saveQuestionStats(auth.user.id,{questionsAttempted:[],correctAnswers:[],matchStartedAt:null},tx);
 

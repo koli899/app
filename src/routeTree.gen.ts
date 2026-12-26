@@ -13,21 +13,29 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AchievementsRouteImport } from './routes/achievements'
 import { Route as ActivityRouteImport } from './routes/activity'
+import { Route as DailyRouteImport } from './routes/daily'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResultsRouteImport } from './routes/results'
+import { Route as X7k2m9q4v8RouteImport } from './routes/x7k2m9q4v8'
 import { Route as ApiAchievementsRouteImport } from './routes/api/achievements'
 import { Route as ApiBadgesRouteImport } from './routes/api/badges'
 import { Route as ApiCandlesRouteImport } from './routes/api/candles'
+import { Route as ApiDailyRouteImport } from './routes/api/daily'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiLeaderboardRouteImport } from './routes/api/leaderboard'
 import { Route as ApiQuestionsRouteImport } from './routes/api/questions'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
+import { Route as ApiX7k2m9q4v8RouteImport } from './routes/api/x7k2m9q4v8'
+import { Route as DailyPlayRouteImport } from './routes/daily/play'
+import { Route as DailyResultsRouteImport } from './routes/daily/results'
 import { Route as ApiAchievementsSplatRouteImport } from './routes/api/achievements/$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBadgesSplatRouteImport } from './routes/api/badges/$'
+import { Route as ApiDailySplatRouteImport } from './routes/api/daily/$'
 import { Route as ApiStatsSplatRouteImport } from './routes/api/stats/$'
+import { Route as ApiX7k2m9q4v8SplatRouteImport } from './routes/api/x7k2m9q4v8/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,6 +55,11 @@ const AchievementsRoute = AchievementsRouteImport.update({
 const ActivityRoute = ActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyRoute = DailyRouteImport.update({
+  id: '/daily',
+  path: '/daily',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
@@ -69,6 +82,11 @@ const ResultsRoute = ResultsRouteImport.update({
   path: '/results',
   getParentRoute: () => rootRouteImport,
 } as any)
+const X7k2m9q4v8Route = X7k2m9q4v8RouteImport.update({
+  id: '/x7k2m9q4v8',
+  path: '/x7k2m9q4v8',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAchievementsRoute = ApiAchievementsRouteImport.update({
   id: '/api/achievements',
   path: '/api/achievements',
@@ -82,6 +100,11 @@ const ApiBadgesRoute = ApiBadgesRouteImport.update({
 const ApiCandlesRoute = ApiCandlesRouteImport.update({
   id: '/api/candles',
   path: '/api/candles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDailyRoute = ApiDailyRouteImport.update({
+  id: '/api/daily',
+  path: '/api/daily',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -104,6 +127,21 @@ const ApiStatsRoute = ApiStatsRouteImport.update({
   path: '/api/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiX7k2m9q4v8Route = ApiX7k2m9q4v8RouteImport.update({
+  id: '/api/x7k2m9q4v8',
+  path: '/api/x7k2m9q4v8',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyPlayRoute = DailyPlayRouteImport.update({
+  id: '/play',
+  path: '/play',
+  getParentRoute: () => DailyRoute,
+} as any)
+const DailyResultsRoute = DailyResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => DailyRoute,
+} as any)
 const ApiAchievementsSplatRoute = ApiAchievementsSplatRouteImport.update({
   id: '/$',
   path: '/$',
@@ -119,10 +157,20 @@ const ApiBadgesSplatRoute = ApiBadgesSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => ApiBadgesRoute,
 } as any)
+const ApiDailySplatRoute = ApiDailySplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ApiDailyRoute,
+} as any)
 const ApiStatsSplatRoute = ApiStatsSplatRouteImport.update({
   id: '/$',
   path: '/$',
   getParentRoute: () => ApiStatsRoute,
+} as any)
+const ApiX7k2m9q4v8SplatRoute = ApiX7k2m9q4v8SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ApiX7k2m9q4v8Route,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -130,42 +178,58 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/achievements': typeof AchievementsRoute
   '/activity': typeof ActivityRoute
+  '/daily': typeof DailyRouteWithChildren
   '/leaderboard': typeof LeaderboardRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
+  '/x7k2m9q4v8': typeof X7k2m9q4v8Route
   '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/candles': typeof ApiCandlesRoute
+  '/api/daily': typeof ApiDailyRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/leaderboard': typeof ApiLeaderboardRoute
   '/api/questions': typeof ApiQuestionsRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
+  '/api/x7k2m9q4v8': typeof ApiX7k2m9q4v8RouteWithChildren
+  '/daily/play': typeof DailyPlayRoute
+  '/daily/results': typeof DailyResultsRoute
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/badges/$': typeof ApiBadgesSplatRoute
+  '/api/daily/$': typeof ApiDailySplatRoute
   '/api/stats/$': typeof ApiStatsSplatRoute
+  '/api/x7k2m9q4v8/$': typeof ApiX7k2m9q4v8SplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/achievements': typeof AchievementsRoute
   '/activity': typeof ActivityRoute
+  '/daily': typeof DailyRouteWithChildren
   '/leaderboard': typeof LeaderboardRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
+  '/x7k2m9q4v8': typeof X7k2m9q4v8Route
   '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/candles': typeof ApiCandlesRoute
+  '/api/daily': typeof ApiDailyRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/leaderboard': typeof ApiLeaderboardRoute
   '/api/questions': typeof ApiQuestionsRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
+  '/api/x7k2m9q4v8': typeof ApiX7k2m9q4v8RouteWithChildren
+  '/daily/play': typeof DailyPlayRoute
+  '/daily/results': typeof DailyResultsRoute
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/badges/$': typeof ApiBadgesSplatRoute
+  '/api/daily/$': typeof ApiDailySplatRoute
   '/api/stats/$': typeof ApiStatsSplatRoute
+  '/api/x7k2m9q4v8/$': typeof ApiX7k2m9q4v8SplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -173,21 +237,29 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/achievements': typeof AchievementsRoute
   '/activity': typeof ActivityRoute
+  '/daily': typeof DailyRouteWithChildren
   '/leaderboard': typeof LeaderboardRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/results': typeof ResultsRoute
+  '/x7k2m9q4v8': typeof X7k2m9q4v8Route
   '/api/achievements': typeof ApiAchievementsRouteWithChildren
   '/api/badges': typeof ApiBadgesRouteWithChildren
   '/api/candles': typeof ApiCandlesRoute
+  '/api/daily': typeof ApiDailyRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/leaderboard': typeof ApiLeaderboardRoute
   '/api/questions': typeof ApiQuestionsRoute
   '/api/stats': typeof ApiStatsRouteWithChildren
+  '/api/x7k2m9q4v8': typeof ApiX7k2m9q4v8RouteWithChildren
+  '/daily/play': typeof DailyPlayRoute
+  '/daily/results': typeof DailyResultsRoute
   '/api/achievements/$': typeof ApiAchievementsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/badges/$': typeof ApiBadgesSplatRoute
+  '/api/daily/$': typeof ApiDailySplatRoute
   '/api/stats/$': typeof ApiStatsSplatRoute
+  '/api/x7k2m9q4v8/$': typeof ApiX7k2m9q4v8SplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -196,63 +268,87 @@ export interface FileRouteTypes {
     | '/$'
     | '/achievements'
     | '/activity'
+    | '/daily'
     | '/leaderboard'
     | '/play'
     | '/profile'
     | '/results'
+    | '/x7k2m9q4v8'
     | '/api/achievements'
     | '/api/badges'
     | '/api/candles'
+    | '/api/daily'
     | '/api/health'
     | '/api/leaderboard'
     | '/api/questions'
     | '/api/stats'
+    | '/api/x7k2m9q4v8'
+    | '/daily/play'
+    | '/daily/results'
     | '/api/achievements/$'
     | '/api/auth/$'
     | '/api/badges/$'
+    | '/api/daily/$'
     | '/api/stats/$'
+    | '/api/x7k2m9q4v8/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$'
     | '/achievements'
     | '/activity'
+    | '/daily'
     | '/leaderboard'
     | '/play'
     | '/profile'
     | '/results'
+    | '/x7k2m9q4v8'
     | '/api/achievements'
     | '/api/badges'
     | '/api/candles'
+    | '/api/daily'
     | '/api/health'
     | '/api/leaderboard'
     | '/api/questions'
     | '/api/stats'
+    | '/api/x7k2m9q4v8'
+    | '/daily/play'
+    | '/daily/results'
     | '/api/achievements/$'
     | '/api/auth/$'
     | '/api/badges/$'
+    | '/api/daily/$'
     | '/api/stats/$'
+    | '/api/x7k2m9q4v8/$'
   id:
     | '__root__'
     | '/'
     | '/$'
     | '/achievements'
     | '/activity'
+    | '/daily'
     | '/leaderboard'
     | '/play'
     | '/profile'
     | '/results'
+    | '/x7k2m9q4v8'
     | '/api/achievements'
     | '/api/badges'
     | '/api/candles'
+    | '/api/daily'
     | '/api/health'
     | '/api/leaderboard'
     | '/api/questions'
     | '/api/stats'
+    | '/api/x7k2m9q4v8'
+    | '/daily/play'
+    | '/daily/results'
     | '/api/achievements/$'
     | '/api/auth/$'
     | '/api/badges/$'
+    | '/api/daily/$'
     | '/api/stats/$'
+    | '/api/x7k2m9q4v8/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -260,17 +356,21 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AchievementsRoute: typeof AchievementsRoute
   ActivityRoute: typeof ActivityRoute
+  DailyRoute: typeof DailyRouteWithChildren
   LeaderboardRoute: typeof LeaderboardRoute
   PlayRoute: typeof PlayRoute
   ProfileRoute: typeof ProfileRoute
   ResultsRoute: typeof ResultsRoute
+  X7k2m9q4v8Route: typeof X7k2m9q4v8Route
   ApiAchievementsRoute: typeof ApiAchievementsRouteWithChildren
   ApiBadgesRoute: typeof ApiBadgesRouteWithChildren
   ApiCandlesRoute: typeof ApiCandlesRoute
+  ApiDailyRoute: typeof ApiDailyRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiLeaderboardRoute: typeof ApiLeaderboardRoute
   ApiQuestionsRoute: typeof ApiQuestionsRoute
   ApiStatsRoute: typeof ApiStatsRouteWithChildren
+  ApiX7k2m9q4v8Route: typeof ApiX7k2m9q4v8RouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -304,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/daily': {
+      id: '/daily'
+      path: '/daily'
+      fullPath: '/daily'
+      preLoaderRoute: typeof DailyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/leaderboard': {
       id: '/leaderboard'
       path: '/leaderboard'
@@ -332,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/x7k2m9q4v8': {
+      id: '/x7k2m9q4v8'
+      path: '/x7k2m9q4v8'
+      fullPath: '/x7k2m9q4v8'
+      preLoaderRoute: typeof X7k2m9q4v8RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/achievements': {
       id: '/api/achievements'
       path: '/api/achievements'
@@ -351,6 +465,13 @@ declare module '@tanstack/react-router' {
       path: '/api/candles'
       fullPath: '/api/candles'
       preLoaderRoute: typeof ApiCandlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/daily': {
+      id: '/api/daily'
+      path: '/api/daily'
+      fullPath: '/api/daily'
+      preLoaderRoute: typeof ApiDailyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -381,6 +502,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/x7k2m9q4v8': {
+      id: '/api/x7k2m9q4v8'
+      path: '/api/x7k2m9q4v8'
+      fullPath: '/api/x7k2m9q4v8'
+      preLoaderRoute: typeof ApiX7k2m9q4v8RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily/play': {
+      id: '/daily/play'
+      path: '/play'
+      fullPath: '/daily/play'
+      preLoaderRoute: typeof DailyPlayRouteImport
+      parentRoute: typeof DailyRoute
+    }
+    '/daily/results': {
+      id: '/daily/results'
+      path: '/results'
+      fullPath: '/daily/results'
+      preLoaderRoute: typeof DailyResultsRouteImport
+      parentRoute: typeof DailyRoute
+    }
     '/api/achievements/$': {
       id: '/api/achievements/$'
       path: '/$'
@@ -402,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBadgesSplatRouteImport
       parentRoute: typeof ApiBadgesRoute
     }
+    '/api/daily/$': {
+      id: '/api/daily/$'
+      path: '/$'
+      fullPath: '/api/daily/$'
+      preLoaderRoute: typeof ApiDailySplatRouteImport
+      parentRoute: typeof ApiDailyRoute
+    }
     '/api/stats/$': {
       id: '/api/stats/$'
       path: '/$'
@@ -409,8 +558,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStatsSplatRouteImport
       parentRoute: typeof ApiStatsRoute
     }
+    '/api/x7k2m9q4v8/$': {
+      id: '/api/x7k2m9q4v8/$'
+      path: '/$'
+      fullPath: '/api/x7k2m9q4v8/$'
+      preLoaderRoute: typeof ApiX7k2m9q4v8SplatRouteImport
+      parentRoute: typeof ApiX7k2m9q4v8Route
+    }
   }
 }
+
+interface DailyRouteChildren {
+  DailyPlayRoute: typeof DailyPlayRoute
+  DailyResultsRoute: typeof DailyResultsRoute
+}
+
+const DailyRouteChildren: DailyRouteChildren = {
+  DailyPlayRoute: DailyPlayRoute,
+  DailyResultsRoute: DailyResultsRoute,
+}
+
+const DailyRouteWithChildren = DailyRoute._addFileChildren(DailyRouteChildren)
 
 interface ApiAchievementsRouteChildren {
   ApiAchievementsSplatRoute: typeof ApiAchievementsSplatRoute
@@ -436,6 +604,18 @@ const ApiBadgesRouteWithChildren = ApiBadgesRoute._addFileChildren(
   ApiBadgesRouteChildren,
 )
 
+interface ApiDailyRouteChildren {
+  ApiDailySplatRoute: typeof ApiDailySplatRoute
+}
+
+const ApiDailyRouteChildren: ApiDailyRouteChildren = {
+  ApiDailySplatRoute: ApiDailySplatRoute,
+}
+
+const ApiDailyRouteWithChildren = ApiDailyRoute._addFileChildren(
+  ApiDailyRouteChildren,
+)
+
 interface ApiStatsRouteChildren {
   ApiStatsSplatRoute: typeof ApiStatsSplatRoute
 }
@@ -448,22 +628,38 @@ const ApiStatsRouteWithChildren = ApiStatsRoute._addFileChildren(
   ApiStatsRouteChildren,
 )
 
+interface ApiX7k2m9q4v8RouteChildren {
+  ApiX7k2m9q4v8SplatRoute: typeof ApiX7k2m9q4v8SplatRoute
+}
+
+const ApiX7k2m9q4v8RouteChildren: ApiX7k2m9q4v8RouteChildren = {
+  ApiX7k2m9q4v8SplatRoute: ApiX7k2m9q4v8SplatRoute,
+}
+
+const ApiX7k2m9q4v8RouteWithChildren = ApiX7k2m9q4v8Route._addFileChildren(
+  ApiX7k2m9q4v8RouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AchievementsRoute: AchievementsRoute,
   ActivityRoute: ActivityRoute,
+  DailyRoute: DailyRouteWithChildren,
   LeaderboardRoute: LeaderboardRoute,
   PlayRoute: PlayRoute,
   ProfileRoute: ProfileRoute,
   ResultsRoute: ResultsRoute,
+  X7k2m9q4v8Route: X7k2m9q4v8Route,
   ApiAchievementsRoute: ApiAchievementsRouteWithChildren,
   ApiBadgesRoute: ApiBadgesRouteWithChildren,
   ApiCandlesRoute: ApiCandlesRoute,
+  ApiDailyRoute: ApiDailyRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiLeaderboardRoute: ApiLeaderboardRoute,
   ApiQuestionsRoute: ApiQuestionsRoute,
   ApiStatsRoute: ApiStatsRouteWithChildren,
+  ApiX7k2m9q4v8Route: ApiX7k2m9q4v8RouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

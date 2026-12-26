@@ -79,6 +79,27 @@ Health check: `GET /api/health` → `{"status":"ok","database":"connected"}` (50
 - Reloading/retrying an unfinished match within 5 minutes resumes the same game and does not burn a second candle.
 - Refill is computed lazily on every read/start (so a late cron never blocks a player), and the in-process cron (`src/server/jobs/candleRefill.job.ts`) bulk-refills due rows every 60s in one idempotent SQL statement. `npm run cron:candles` runs the same pass once for hosts with an external scheduler; `CANDLE_CRON_INTERVAL_MS` overrides the interval.
 
+## Daily challenge
+
+- The owner schedules a **theme + exactly 7 questions** for today and each of the next seven days from the Vault's **Daily** tab (`daily_challenges`, one row per calendar day, questions stored in play order).
+- Each player gets **one attempt per day** (`daily_challenge_attempts`, unique on `user_id + challenge_date`). The attempt is free — it never spends a candle.
+- Player API: `GET /api/daily` (today's theme, the caller's attempt and the day's board), `POST /api/daily/start` (open or resume today's single attempt), `POST /api/daily/answer` (one answer; correctness and points are computed server-side), `POST /api/daily/finish` (locks the attempt and returns the final rank). Answering out of order, replaying a finished day, or finishing early all return `409`.
+- A day's question set is **locked once anyone has played** it; only the theme stays editable. The day's board ranks by score, then correct answers, then who finished first.
+- UI: the Home card links to `/daily`; playing runs on `/daily/play` (shared gameplay screen in daily mode) and finishes on `/daily/results`.
+- Admin API (owner session): `GET /daily-challenges`, `PUT /daily-challenges/:date`, `DELETE /daily-challenges/:date`, `GET /daily-challenges/:date/leaderboard`.
+
+## Owner control room (Vault)
+
+A separate, unlinked admin panel for the owner only. It uses its own email OTP login and signed session cookie — never the player session.
+
+- **Page:** `/x7k2m9q4v8` (not linked from the player app and marked `noindex,nofollow`; the path is not listed in `robots.txt`).
+- **API:** `/api/x7k2m9q4v8/*` (all data endpoints require the owner session cookie; `ADMIN_API_KEY` does not unlock them).
+- **Owner email:** `ADMIN_EMAIL` (defaults to `tusharkoli899@gmail.com`). Other emails get the same generic response so the owner cannot be probed.
+- **OTP rules:** 6 digits, hashed at rest, 10 minute expiry, single-use, 5 attempts, 30 second resend cooldown, IP + email rate limits. Session lasts 12 hours and is revoked server-side on logout (`admin_sessions`).
+- **What it controls:** overview analytics, players (search/detail/delete, candle overrides, manual badge grant/revoke), questions CRUD (with inline image, explanation and hints), the daily challenge schedule, candle overview + manual refill, leaderboard removal per period, and badges CRUD.
+- **Mail delivery:** set either `RESEND_API_KEY` (+ `MAIL_FROM`) or `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` (+ `MAIL_FROM`). In local development with neither configured, the code is only written to the server log (never returned to the browser); in production the request returns `503` until a provider is configured.
+- **Legacy API key:** `ADMIN_API_KEY` (`x-admin-key` header or Bearer token) still works for the existing `/api/badges` and `/api/achievements` admin endpoints, including scripts and CI.
+
 ## Notes
 
 - The UI, styling and page behaviour are unchanged; only routing moved from React Router to TanStack Router.

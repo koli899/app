@@ -1,5 +1,5 @@
 import {relations,sql} from 'drizzle-orm';
-import {index,integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
+import {boolean,date,index,integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} from 'drizzle-orm/pg-core';
 import {badges} from './badge';
 import {questions} from './question';
 
@@ -20,6 +20,8 @@ export const statsPeriod=pgEnum('stats_period',['daily','weekly','all_time']);
  * - New Google users start with no username/avatar; the setup popup fills
  *   them in (username stays NULL until then, and NULLs don't clash in the
  *   unique index).
+ * - `emailOptOut` is set when the player clicks "Unsubscribe" in a mail; from
+ *   then on the daily digest and broadcasts skip them.
  */
 export const users=pgTable('users',{
  id:uuid('id').primaryKey().defaultRandom(),
@@ -27,6 +29,7 @@ export const users=pgTable('users',{
  avatar:varchar('avatar',{length:255}),
  email:varchar('email',{length:254}).notNull(),
  googleId:varchar('google_id',{length:255}),
+ emailOptOut:boolean('email_opt_out').notNull().default(false),
  createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),
  updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
 },(t)=>[
@@ -94,6 +97,27 @@ export const userQuestionStats=pgTable('user_question_stats',{
 ]);
 
 /**
+ * One row per player per calendar day, written when a match finishes.
+ * The `daily` stats row is overwritten as soon as the player plays again, so
+ * this snapshot keeps yesterday's numbers for the morning digest email.
+ */
+export const userDayStats=pgTable('user_day_stats',{
+ userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ day:date('day').notNull(),
+ score:integer('score').notNull().default(0),
+ highestScore:integer('highest_score').notNull().default(0),
+ gamesPlayed:integer('games_played').notNull().default(0),
+ correctAnswers:integer('correct_answers').notNull().default(0),
+ questionsAnswered:integer('questions_answered').notNull().default(0),
+ bestStreak:integer('best_streak').notNull().default(0),
+ updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
+},(t)=>[
+ // One row per player per day.
+ primaryKey({columns:[t.userId,t.day],name:'user_day_stats_pk'}),
+ index('user_day_stats_day_idx').on(t.day),
+]);
+
+/**
  * Lifetime per-question progress: one row per user per question.
  * - `attempts` counts every time the player answered this question.
  * - `correctCount` counts how many of those were correct; a question counts as
@@ -117,6 +141,7 @@ export const userQuestionProgress=pgTable('user_question_progress',{
 
 export const usersRelations=relations(users,({many,one})=>({
  stats:many(userStats),
+ dayStats:many(userDayStats),
  achievements:many(userAchievements),
  questionStats:one(userQuestionStats),
  questionProgress:many(userQuestionProgress),
@@ -135,6 +160,10 @@ export const userQuestionStatsRelations=relations(userQuestionStats,({one})=>({
  user:one(users,{fields:[userQuestionStats.userId],references:[users.id]}),
 }));
 
+export const userDayStatsRelations=relations(userDayStats,({one})=>({
+ user:one(users,{fields:[userDayStats.userId],references:[users.id]}),
+}));
+
 export const userQuestionProgressRelations=relations(userQuestionProgress,({one})=>({
  user:one(users,{fields:[userQuestionProgress.userId],references:[users.id]}),
  question:one(questions,{fields:[userQuestionProgress.questionId],references:[questions.id]}),
@@ -144,6 +173,8 @@ export type User=typeof users.$inferSelect;
 export type NewUser=typeof users.$inferInsert;
 export type UserStats=typeof userStats.$inferSelect;
 export type NewUserStats=typeof userStats.$inferInsert;
+export type UserDayStats=typeof userDayStats.$inferSelect;
+export type NewUserDayStats=typeof userDayStats.$inferInsert;
 export type UserAchievement=typeof userAchievements.$inferSelect;
 export type NewUserAchievement=typeof userAchievements.$inferInsert;
 export type UserQuestionStats=typeof userQuestionStats.$inferSelect;

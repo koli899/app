@@ -14,14 +14,23 @@ import Leaderboard from './pages/Leaderboard';
 import Profile from './pages/Profile';
 import Activity from './pages/Activity';
 import Achievements from './pages/Achievements';
+import Daily from './pages/Daily';
+import DailyResults from './pages/DailyResults';
+import Vault from './pages/Vault';
+import {VAULT_PATH} from './utils/vault';
+import {DAILY_PATH,DAILY_PLAY_PATH,DAILY_RESULTS_PATH} from './utils/daily';
 
 const NAV=[['/','Home',Home],['/leaderboard','Ranks',Trophy],['/profile','Profile',User]] as const;
+
+// The daily challenge reuses the shared gameplay screen, switched into daily mode.
+const DailyGame=()=> <Game daily/>;
 
 // Pages are rendered from this map instead of <Outlet/> so AnimatePresence can
 // keep the outgoing page frozen while it animates out. An <Outlet/> stays
 // subscribed to the router and would swap the exiting page to the new route.
 const PAGES:Record<string,ComponentType>={
  '/':HomePage,'/play':Game,'/results':Results,'/leaderboard':Leaderboard,'/profile':Profile,'/activity':Activity,'/achievements':Achievements,
+ [DAILY_PATH]:Daily,[DAILY_PLAY_PATH]:DailyGame,[DAILY_RESULTS_PATH]:DailyResults,
 };
 
 const NotFound=()=><Navigate to="/" replace/>;
@@ -39,14 +48,18 @@ export default function App(){
  const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname;
  const Page=PAGES[path]??NotFound;
  const needsSetup=!!user&&!user.username;
+ // The gameplay screens run full-bleed: no blobs and no bottom nav behind them.
+ const immersive=path==='/play'||path===DAILY_PLAY_PATH;
+ // Owner-only control room: separate OTP login, no player gate, nav or page map entry.
+ if(path===VAULT_PATH)return <Vault/>;
  return(
   <MotionConfig reducedMotion="user">
-   {path!=='/play'&&<Blobs/>}
+   {!immersive&&<Blobs/>}
    {mounted&&(loading?null:!user?<AuthGate/>:(<>
     <AnimatePresence mode="wait">
      <Page key={path}/>
     </AnimatePresence>
-    {path!=='/play'&&(
+    {!immersive&&(
      <nav aria-label="Main" className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-ink bg-white p-1.5 shadow-lg">
       {NAV.map(([to,label,Icon])=>(
        <Link key={to} to={to} activeOptions={{exact:true}} className="flex items-center gap-2 rounded-full px-4 py-3 font-bold transition" activeProps={{className:'bg-ink text-cream'}} inactiveProps={{className:'hover:bg-cream'}}>
