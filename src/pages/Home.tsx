@@ -4,6 +4,8 @@ import {motion} from 'framer-motion';
 import type {Variants} from 'framer-motion';
 import {Play} from 'lucide-react';
 import {Btn,Card,Logo,Page} from '../components/ui';
+import {CandleMeter} from '../features/candles/CandleMeter';
+import {useCandles} from '../features/candles/useCandles';
 import {BoardRow} from '../features/leaderboard/BoardRow';
 import {Count} from '../animations';
 import {useAsync} from '../hooks/useAsync';
@@ -45,6 +47,7 @@ function useMidnight(){
 
 export default function Home(){
  const play=usePlay();
+ const candleView=useCandles();
  const user=useAuth(s=>s.user);
  const s=loadStats();
  const {data:board,error}=useAsync(()=>leaderboardApi.get('daily'));
@@ -74,13 +77,16 @@ export default function Home(){
       Four answers, one correct. The faster you tap, the more you score — up to {MAX_SCORE.toLocaleString()} a rot.
      </motion.p>
      <motion.div variants={rise} className="mt-8 flex flex-wrap items-center gap-6">
-      <Btn size="xl" onClick={play}><span className="inline-flex items-center gap-3"><Play fill="currentColor"/>PLAY NOW</span></Btn>
+      <Btn size="xl" onClick={play} disabled={candleView.outOfCandles} aria-describedby="candle-meter"><span className="inline-flex items-center gap-3"><Play fill="currentColor"/>PLAY NOW</span></Btn>
       <div className="flex gap-3" aria-hidden>
        {CHIPS.map(([t,c],i)=>(
         <motion.div key={t} animate={{y:[0,-12,0],rotate:[-7,7,-7]}} transition={{repeat:Infinity,duration:3.4+i*.7,ease:'easeInOut'}}
          className={`grid h-14 w-14 place-items-center rounded-2xl border-2 border-ink font-display text-2xl font-black text-night sm:h-16 sm:w-16 sm:text-3xl ${c}`}>{t}</motion.div>
        ))}
       </div>
+     </motion.div>
+     <motion.div variants={rise} className="mt-6">
+      <CandleMeter view={candleView} id="candle-meter"/>
      </motion.div>
     </motion.section>
 

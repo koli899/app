@@ -5,6 +5,7 @@ import {statsApi} from '../services/stats';
 import {applyServerStats} from '../utils/storage';
 import {setUser as cacheUser} from '../utils/session';
 import {useGame} from './gameStore';
+import {useCandlesStore} from './candleStore';
 
 interface A{
  user:User|null;loading:boolean;busy:boolean;error:{field:string;message:string}|null;
@@ -38,7 +39,8 @@ export const useAuth=create<A>(set=>({
  logOut:()=>{
   void authApi.logOut();
   cacheUser(null);
-  useGame.setState({status:'idle',questions:[],index:0,answers:[],score:0,streak:0,bestStreak:0,prevBest:0});
+  useGame.setState({status:'idle',error:null,questions:[],index:0,answers:[],score:0,streak:0,bestStreak:0,prevBest:0});
+  useCandlesStore.getState().reset();
   set({user:null,error:null});
  },
  clearError:()=>set({error:null}),

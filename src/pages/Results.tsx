@@ -5,6 +5,8 @@ import {Download,Link2,MessageCircle,Share2} from 'lucide-react';
 import {useGame} from '../store/gameStore';
 import {usePlay} from '../hooks/usePlay';
 import {Btn,Card,Page} from '../components/ui';
+import {CandleMeter} from '../features/candles/CandleMeter';
+import {useCandles} from '../features/candles/useCandles';
 import {Confetti,Count} from '../animations';
 import {MAX_SCORE,QUESTIONS_PER_GAME,rankFor} from '../utils/scoring';
 import {sfx} from '../utils/sound';
@@ -12,6 +14,7 @@ import {challengeUrl,copyLink,downloadCard,nativeShare,shareText,whatsapp} from 
 
 export default function Results(){
  const play=usePlay();
+ const candleView=useCandles();
  const {status,answers,score,prevBest}=useGame();
  const [open,setOpen]=useState(false),[msg,setMsg]=useState('');
  const present=useIsPresent();
@@ -46,9 +49,12 @@ export default function Results(){
     </div>
    </div>
    <div className="mt-8 flex flex-wrap gap-4">
-    <Btn onClick={play}>PLAY AGAIN</Btn>
+    <Btn onClick={play} disabled={candleView.outOfCandles} aria-describedby="results-candles">PLAY AGAIN</Btn>
     <Btn tone="lav" onClick={challenge}>CHALLENGE A FRIEND</Btn>
     <Btn tone="white" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>SHARE SCORE</Btn>
+   </div>
+   <div className="mt-4">
+    <CandleMeter view={candleView} id="results-candles"/>
    </div>
    {open&&(
     <Card className="mt-6 flex flex-wrap gap-3">
