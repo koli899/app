@@ -15,6 +15,8 @@ import * as vaultModel from '../models/vault.model';
 import {invalidateLeaderboard,invalidateQuestions,invalidateUser} from '../services/cache.service';
 import {adminSetCandleState,applyRefill,toPublicCandleState} from '../services/candles.service';
 import {pgError} from '../utils/postgres';
+import {cronStatus} from '../utils/cronRegistry';
+import {clearLogs as clearLogStore,snapshot as logSnapshot} from '../utils/logger';
 import {parsePeriod,periodStart,type StatsPeriod} from '../utils/period';
 
 /** Owner control-room data operations: overview, players, candles, questions, leaderboard, badges. */
@@ -523,6 +525,23 @@ export const vaultController={
   if(!UUID_RE.test(id))return fail(400,'id','Send a valid id.');
   const deleted=await deletedAccountsModel.deleteDeletedAccount(id);
   if(!deleted)return fail(404,'form','That entry does not exist.');
+  return json({ok:true});
+ },
+
+ /* ---------------- Logs & cron jobs ---------------- */
+ async listLogs(request:Request){
+  const url=new URL(request.url);
+  const levelRaw=url.searchParams.get('level');
+  const level=levelRaw==='error'||levelRaw==='warn'||levelRaw==='info'?levelRaw:undefined;
+  const scope=(url.searchParams.get('scope')??'').trim().slice(0,40);
+  const q=(url.searchParams.get('q')??'').trim().slice(0,120);
+  const limit=intParam(url.searchParams.get('limit'),200,1,500);
+  const snap=logSnapshot({level,scope:scope||undefined,q:q||undefined,limit});
+  return json({...snap,crons:cronStatus()});
+ },
+
+ async clearLogs(){
+  clearLogStore();
   return json({ok:true});
  },
 
