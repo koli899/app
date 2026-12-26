@@ -1,33 +1,49 @@
 import type {User} from '../types';
-import board from '../data/leaderboard.json';
 
-/** Implement this against your backend, then point `authApi` at it. Throw AuthError for expected failures. */
-export interface AuthApi{signUp(u:User):Promise<User>;logIn(username:string):Promise<User>;logOut():Promise<void>}
+export type AuthField='username'|'avatar'|'email'|'form';
 export class AuthError extends Error{
- constructor(public field:'username'|'email'|'form',message:string){super(message)}
+ constructor(public field:AuthField,message:string){super(message)}
 }
 
-// Mock backend: users live in this browser's localStorage, so uniqueness is only enforced per device.
-const KEY='gkb-users';
-const read=():User[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}};
-const same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
-const wait=()=>new Promise(r=>setTimeout(r,350));
+/** API client for /api/auth/* (Google OAuth handles sign-up and login; the server owns the session cookie). */
+export interface AuthApi{
+ getSession():Promise<User|null>;
+ completeProfile(username:string,avatar:string):Promise<User>;
+ logOut():Promise<void>;
+}
 
-export const localAuth:AuthApi={
- async signUp(u){
-  await wait();
-  const users=read();
-  if(users.some(x=>same(x.username,u.username))||board.some(p=>same(p.n,u.username)))throw new AuthError('username','That username is taken. Try another one.');
-  if(users.some(x=>same(x.email,u.email)))throw new AuthError('email','That email is already registered. Log in with your username instead.');
-  try{localStorage.setItem(KEY,JSON.stringify([...users,u]))}catch{throw new AuthError('form','Could not save your account on this device.')}
-  return u;
+interface ApiUser{id:string;username:string;email:string;avatar:string}
+
+const toUser=(u:ApiUser):User=>({id:u.id,username:u.username,email:u.email,avatar:u.avatar||undefined});
+
+async function request<T>(url:string,init?:RequestInit):Promise<T>{
+ let res:Response;
+ try{res=await fetch(url,{credentials:'same-origin',...init})}
+ catch{throw new AuthError('form','Something went wrong. Check your connection and try again.')}
+ let data:unknown=null;
+ try{data=await res.json()}catch{/* empty or non-JSON body */}
+ if(!res.ok){
+  const body=(data&&typeof data==='object'?data:{}) as {field?:unknown;message?:unknown};
+  const field=(body.field==='username'||body.field==='avatar'||body.field==='email'||body.field==='form')?body.field:'form';
+  throw new AuthError(field,typeof body.message==='string'?body.message:'Something went wrong. Try again.');
+ }
+ return data as T;
+}
+
+export const authApi:AuthApi={
+ async getSession(){
+  const data=await request<{user:ApiUser|null}>('/api/auth/me');
+  return data.user?toUser(data.user):null;
  },
- async logIn(username){
-  await wait();
-  const u=read().find(x=>same(x.username,username));
-  if(!u)throw new AuthError('username','No account with that username. Sign up instead.');
-  return u;
+ async completeProfile(username,avatar){
+  const data=await request<{user:ApiUser}>('/api/auth/setup',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({username,avatar}),
+  });
+  return toUser(data.user);
  },
- async logOut(){},
+ async logOut(){
+  try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'})}catch{/* the local session is still cleared */}
+ },
 };
-export const authApi:AuthApi=localAuth;

@@ -12,18 +12,26 @@ import {integer,pgEnum,pgTable,primaryKey,timestamp,uniqueIndex,uuid,varchar} fr
  */
 export const statsPeriod=pgEnum('stats_period',['daily','weekly','all_time']);
 
-/** Account details only. */
+/**
+ * Account details only.
+ * - `googleId` is the Google account id ("sub") used for Google sign-in.
+ * - New Google users start with no username/avatar; the setup popup fills
+ *   them in (username stays NULL until then, and NULLs don't clash in the
+ *   unique index).
+ */
 export const users=pgTable('users',{
  id:uuid('id').primaryKey().defaultRandom(),
- username:varchar('username',{length:20}).notNull(),
+ username:varchar('username',{length:20}),
  avatar:varchar('avatar',{length:255}),
  email:varchar('email',{length:254}).notNull(),
+ googleId:varchar('google_id',{length:255}),
  createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),
  updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(),
 },(t)=>[
  // Same rules as the app: usernames/emails are unique regardless of letter case.
  uniqueIndex('users_username_lower_unique').on(sql`lower(${t.username})`),
  uniqueIndex('users_email_lower_unique').on(sql`lower(${t.email})`),
+ uniqueIndex('users_google_id_unique').on(t.googleId),
 ]);
 
 /**

@@ -5,6 +5,7 @@ import {Link,Navigate,useRouterState} from '@tanstack/react-router';
 import {Home,Trophy,User} from 'lucide-react';
 import {Blobs,MuteBtn} from './components/ui';
 import AuthGate from './components/AuthGate';
+import ProfileSetup from './components/ProfileSetup';
 import {useAuth} from './store/authStore';
 import HomePage from './pages/Home';
 import Game from './pages/Game';
@@ -26,15 +27,20 @@ const NotFound=()=><Navigate to="/" replace/>;
 export default function App(){
  const pathname=useRouterState({select:s=>s.location.pathname});
  const user=useAuth(s=>s.user);
- // Session and stats live in localStorage, so user-only UI renders after hydration.
+ const loading=useAuth(s=>s.loading);
+ const checkSession=useAuth(s=>s.checkSession);
+ // Profile stats live in localStorage, so user-only UI renders after hydration.
  const [mounted,setMounted]=useState(false);
  useEffect(()=>{setMounted(true)},[]);
+ // The server session cookie is the source of truth; sync it on first load.
+ useEffect(()=>{void checkSession()},[checkSession]);
  const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname;
  const Page=PAGES[path]??NotFound;
+ const needsSetup=!!user&&!user.username;
  return(
   <MotionConfig reducedMotion="user">
    <Blobs/>
-   {mounted&&(!user?<AuthGate/>:(<>
+   {mounted&&(loading?null:!user?<AuthGate/>:(<>
     <AnimatePresence mode="wait">
      <Page key={path}/>
     </AnimatePresence>
@@ -48,6 +54,7 @@ export default function App(){
       <MuteBtn/>
      </nav>
     )}
+    {needsSetup&&<ProfileSetup/>}
    </>))}
   </MotionConfig>
  );
